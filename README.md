@@ -1,4 +1,5 @@
 # SHO-GUN
+<<<<<<< HEAD
 
 A fast-paced 2D melee/shooter about revenge. Weakened and betrayed, you fight your way back using a dual sword-and-shotgun combo — where the shotgun's recoil is as much a movement tool as a weapon. Limited lives, no checkpoints: die, and you start over from the very beginning.
 
@@ -25,3 +26,6 @@ See `docs/gdd.md` for the full breakdown, including the ranked scope and cut lin
 
 - Made by Aliseena Ahmar
 - ID: 100870078
+=======
+Game Dev Project
+>>>>>>> e47489a42e35d3827c7a625f0b4b6122ecfc9968
