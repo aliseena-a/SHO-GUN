@@ -14,7 +14,7 @@ Install the Odin compiler, then run from the repository root:
 odin run src
 ```
 
-The prototype opens on a title menu. Use **Up/Down** (or **W/S**) to select **Start Game** or **Tutorial**, then press **Enter**. The tutorial explains the controls and returns to the menu with **Enter**, **Backspace**, or **Esc**. In-game, move with **A/D** or the **left/right arrow keys**, jump with **Space**, **W**, or **Up**, and press **M** or **Esc** to pause. The red enemies patrol platforms. This basic platforming is a starting scaffold; shotgun recoil traversal remains part of the locked design scope and will be implemented later.
+
 
 ## Source Tour
 
