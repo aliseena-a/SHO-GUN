@@ -2,7 +2,7 @@
 
 **Student Name:** Aliseena Ahmar - 100870078
 
-**Repository Link:** ( will make one soon )
+**Repository Link:** https://github.com/aliseena-a/SHO-GUN.git
 
 ---
 
@@ -17,7 +17,7 @@ Betrayed and left for dead, you are revived by rage alone. Weakened, but armed w
 ## Core Gameplay Loop
 
 ### The Gameplay Loop
-The player fuses offense and mobility through weapon recoil. The shotgun is not just a ranged weapon, it is the player's only means of fast traversal: firing pushes the weakened character's body forward or backward depending on aim direction. Levels, encounters, and damage-avoidance are all built around this recoil-as-movement loop rather than a conventional jump/dash kit. In combat, enemies are grouped by weakness (sword-only, gun-only, or vulnerable to both), so the player must read each encounter and switch stance mid-fight instead of relying on one weapon throughout. There are no checkpoints or extra lives beyond, dying sends the player back to the very beginning of the game, not the level, making every run feel irreversible.
+The player fuses offense and mobility through weapon recoil. The shotgun is not just a ranged weapon, it is the player's only means of fast traversal: firing pushes the weakened character's body forward or backward depending on aim direction. Levels, encounters, and damage-avoidance are all built around this recoil-as-movement loop rather than a conventional jump/dash kit. In combat, enemies are grouped by weakness (sword-only, gun-only, or vulnerable to both), so the player must read each encounter and switch stance mid-fight instead of relying on one weapon throughout. There are no checkpoints or extra lives beyond, dying sends the player back to the very begi  nning of the game, not the level, making every run feel irreversible.
 
 ### Primary Mechanics
 - **Sword** — melee attacks and parry/block for defense; short-range but no ammo cost.
@@ -83,6 +83,8 @@ The shotgun's dual role as both the primary damage tool and the only means of mo
 
 ## Scope & Cut Line
 
+**Scope status: LOCKED .** The features listed as in scope below define the agreed project boundary. Adding, removing, or changing a feature requires a conversation and agreement before implementation; a code commit alone does not change this scope.
+
 | Rank | Feature | Status |
 |---|---|---|
 | 1 | Sword + shotgun combat (attack, parry, recoil-movement) | **In scope — core** |
@@ -91,7 +93,9 @@ The shotgun's dual role as both the primary damage tool and the only means of mo
 | 4 | Recoil-based traversal (basic version: recoil = directional push) | **In scope — core** |
 | 5 | Boss with multiple forms + level changes | **In scope — core** |
 | 6 | Level obstacles | **In scope — core** |
-| — | **— cut line — everything below is cut if time runs short —** | |
-| 7 | Quick-time events | Cut candidate — combat already carries the tension |
-| 8 | Full cutscene/dialogue narrative delivery | Cut candidate — replace with minimal text/environmental storytelling |
-| 9 | Time-limited stages | Cut candidate — implement if time allows |
+| — | **— cut line — everything below is out of scope —** | |
+| 7 | Quick-time events | **Out of scope** |
+| 8 | Full cutscene/dialogue narrative delivery | **Out of scope** — use minimal text/environmental storytelling instead |
+| 9 | Time-limited stages | **Out of scope** |
+
+The current source demo is an architecture checkpoint, not a claim that every in-scope feature is implemented: it demonstrates entity structs stored as game data, a menu/play state transition, and separate update and render passes. Basic jumping and platforms are temporary prototype scaffolding; they do not replace the in-scope shotgun recoil traversal, which remains planned for implementation.
