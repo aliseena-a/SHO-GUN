@@ -45,18 +45,19 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			game.player.grounded = false
 		}
 
+		// Apply gravity and update player position
 		previous_y := game.player.position.y
 		game.player.velocity.y += GRAVITY * delta_time
 		game.player.position.y += game.player.velocity.y * delta_time
 		game.player.grounded = false
 
+		//	 Check for collisions with platforms
 		for platform in game.platforms {
-			player_bottom := game.player.position.y + f32(PLAYER_HEIGHT)
+			player_bottom := game.player.position.y + f32(PLAYER_HEIGHT) 
 			previous_bottom := previous_y + f32(PLAYER_HEIGHT)
 			overlaps_horizontally :=
 				game.player.position.x + f32(PLAYER_WIDTH) > platform.position.x &&
 				game.player.position.x < platform.position.x + platform.size.x
-
 			if overlaps_horizontally &&
 			   game.player.velocity.y >= 0 &&
 			   previous_bottom <= platform.position.y &&
@@ -67,6 +68,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
+		// Keep player within window bounds
 		if game.player.position.x < 0 {
 			game.player.position.x = 0
 		}
@@ -74,6 +76,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			game.player.position.x = f32(WINDOW_WIDTH - PLAYER_WIDTH)
 		}
 
+		// Update enemies
 		for &enemy in game.enemies {
 			enemy.position.x += enemy.speed * delta_time
 			if enemy.position.x < enemy.left_bound {
@@ -84,6 +87,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 				enemy.speed = -enemy.speed
 			}
 		}
+	
 	case .PAUSED:
 		if rl.IsKeyPressed(.M) || rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.ESCAPE) {
 			game.state = .PLAYING

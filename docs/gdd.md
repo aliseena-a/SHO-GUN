@@ -83,7 +83,7 @@ The shotgun's dual role as both the primary damage tool and the only means of mo
 
 ## Scope & Cut Line
 
-**Scope status: LOCKED .** The features listed as in scope below define the agreed project boundary. Adding, removing, or changing a feature requires a conversation and agreement before implementation; a code commit alone does not change this scope.
+**Scope status.** The features listed as in scope below define the agreed project boundary. Adding, removing, or changing a feature requires a conversation and agreement before implementation; a code commit alone does not change this scope.
 
 | Rank | Feature | Status |
 |---|---|---|
