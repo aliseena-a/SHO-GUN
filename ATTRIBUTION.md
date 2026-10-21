@@ -14,6 +14,13 @@ All third-party assets, code, and tools used in this project that were not creat
 | Asset | Source | Author | License |
 |---|---|---|---|
 | *(example)* | *(link)* | *(creator name)* | ** |
+| Weapons Pack | https://asgaard42.itch.io/pixel-weapons-pack | Asgaard42 | ** |
+| Medieval Fantasy Character Pack | https://oco.itch.io/medieval-fantasy-character-pack | OcO | ** |
+| Fire Pixel Bullet 16x16 | https://bdragon1727.itch.io/fire-pixel-bullet-16x16 | bdragon1727 | ** | 
+| Retro-Impact effect | https://bdragon1727.itch.io/retro-impact-effect-pack-2 | bdragon1727 | ** |
+| Effects and PX pixel | https://bdragon1727.itch.io/effect-and-fx-pixel-part-1 | bdragon1727 | ** | 
+| Effect and FX Pixel Part 12 | https://bdragon1727.itch.io/effect-and-fx-pixel-part-12 | bdragon1727 | ** | 
+
 
 ## Audio 
 *No external audio assets used yet — TBD as assets are sourced.*
@@ -29,5 +36,12 @@ All third-party assets, code, and tools used in this project that were not creat
 |---|---|---|
 
 ## Code / AI Usage
+
+Model used: Github Copilot
+- Copilot was used to understand and impliment shotgun mechanics
+- Sprite Sheet assistance with animated impact frames
+- Syntax Errors Resolvements
+
+
 
 ---

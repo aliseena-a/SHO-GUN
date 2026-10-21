@@ -2,8 +2,8 @@ package sho_gun
 
 import rl "vendor:raylib"
 
-WINDOW_WIDTH :: 960
-WINDOW_HEIGHT :: 540
+WINDOW_WIDTH :: 960 
+WINDOW_HEIGHT :: 540 
 
 main :: proc() {
 	game := Game{
@@ -13,24 +13,34 @@ main :: proc() {
 			speed    = 260,
 			health   = 3,
 		},
+		projectiles = make([dynamic]Projectile),
+		impacts = make([dynamic]Impact_Effect),
 		enemies   = make([dynamic]Enemy),
 		platforms = make([dynamic]Platform),
 	}
 
+	defer delete(game.projectiles)
+	defer delete(game.impacts)
 	defer delete(game.enemies)
 	defer delete(game.platforms)
 
-    // Initialize platforms and enemies
+	// Initialize platforms and enemies
 	append(&game.platforms, Platform{position = rl.Vector2{0, WINDOW_HEIGHT - 52}, size = rl.Vector2{WINDOW_WIDTH, 52}})
 	append(&game.platforms, Platform{position = rl.Vector2{210, 385}, size = rl.Vector2{180, 18}})
 	append(&game.platforms, Platform{position = rl.Vector2{490, 310}, size = rl.Vector2{180, 18}})
 	append(&game.platforms, Platform{position = rl.Vector2{735, 395}, size = rl.Vector2{160, 18}})
-	append(&game.enemies, Enemy{position = rl.Vector2{275, 355}, speed = 65, health = 2, left_bound = 215, right_bound = 360})
-	append(&game.enemies, Enemy{position = rl.Vector2{545, 280}, speed = 75, health = 2, left_bound = 495, right_bound = 635})
+	reset_level(&game)
 
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "SHO-GUN")
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
+
+	// Load all textures before the first frame is shown.
+	game.shotgun.texture = rl.LoadTexture("../assets/art/weapons pack/shotgun.png")
+	defer rl.UnloadTexture(game.shotgun.texture)
+	game.impact_texture = rl.LoadTexture("../assets/art/Effect and FX Pixel Part 12 Free/587.png")
+	defer rl.UnloadTexture(game.impact_texture)
+	game.assets_loaded = game.shotgun.texture.id != 0 && game.impact_texture.id != 0
 
 	for !rl.WindowShouldClose() {
 		update_game(&game, rl.GetFrameTime())

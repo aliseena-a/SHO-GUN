@@ -14,13 +14,14 @@ Install the Odin compiler, then run from the repository root:
 odin run src
 ```
 
-
+Press **R** during gameplay or while paused to restart the level.
+The shotgun and impact textures are loaded during startup before the first frame; the title screen shows whether both loaded successfully.
 
 ## Source Tour
 
-- `src/data.odin` defines `Player`, `Enemy`, and `Platform` structs; `Game` keeps enemies and platforms in dynamic collections.
-- `src/game_states.odin` defines the menu/play state update logic.
-- `src/render.odin` draws the current state separately from the update logic.
+- `src/data.odin` defines `Player`, `Enemy`, `Shotgun`, `Projectile`, `Impact_Effect`, and `Platform` structs.
+- `src/game_states.odin` defines game-state logic, mouse aiming, projectile firing, and projectile collision handling.
+- `src/render.odin` draws the current state, attached shotgun, projectiles, and terrain impact animations separately from update logic.
 - `src/main.odin` initializes the game and runs the update/render loop.
 - `docs/gdd.md` contains the locked project scope and cut line.
 

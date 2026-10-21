@@ -8,14 +8,34 @@ Player :: struct {
 	health:   int,
 	velocity: rl.Vector2,
 	grounded: bool,
+	damage_cooldown: f32,
 }
 
 Enemy :: struct {
 	position: rl.Vector2,
 	speed:    f32,
-	health:   int,
+	base_speed: f32,
+	health:   f32,
+	max_health: f32,
+	patrol_direction: f32,
 	left_bound:  f32,
 	right_bound: f32,
+}
+
+Shotgun :: struct {
+	texture:       rl.Texture2D,
+	angle_degrees: f32,
+}
+
+Projectile :: struct {
+	position: rl.Vector2,
+	velocity: rl.Vector2,
+	radius:    f32,
+}
+
+Impact_Effect :: struct {
+	position: rl.Vector2,
+	elapsed:  f32,
 }
 
 Platform :: struct {
@@ -33,7 +53,12 @@ Game_State :: enum {
 Game :: struct {
 	state:     Game_State,
 	menu_selection: int,
+	assets_loaded: bool,
 	player:    Player,
+	shotgun:   Shotgun,
+	impact_texture: rl.Texture2D,
+	projectiles: [dynamic]Projectile,
+	impacts:   [dynamic]Impact_Effect,
 	enemies:   [dynamic]Enemy,
 	platforms: [dynamic]Platform,
 }
