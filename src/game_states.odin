@@ -4,9 +4,11 @@ import math "core:math"
 import rl "vendor:raylib"
 
 PLAYER_WIDTH :: 30
-PLAYER_HEIGHT :: 42
+PLAYER_HEIGHT :: 42	
 GRAVITY :: 1200.0
 JUMP_SPEED :: 520.0
+SHOTGUN_RECOIL_SPEED :: 420.0
+RECOIL_HORIZONTAL_DAMPING :: 5.0
 PROJECTILE_SPEED :: 700.0
 PROJECTILE_RADIUS :: 4.0
 SHOTGUN_PELLET_COUNT :: 6
@@ -19,6 +21,13 @@ IMPACT_FRAME_HEIGHT :: 64
 IMPACT_FRAME_COUNT :: 13
 IMPACT_ANIMATION_FPS :: 24.0
 IMPACT_LIFETIME :: f32(IMPACT_FRAME_COUNT) / IMPACT_ANIMATION_FPS
+SCREEN_SHAKE_DURATION :: 0.16
+
+// Start or strengthen a brief camera shake.
+trigger_screen_shake :: proc(game: ^Game, strength: f32) {
+	game.shake_timer = SCREEN_SHAKE_DURATION
+	game.shake_strength = max(game.shake_strength, strength)
+}
 
 // Lower enemy speed in proportion to its remaining health.
 update_enemy_speed :: proc(enemy: ^Enemy) {
@@ -69,6 +78,13 @@ reset_level :: proc(game: ^Game) {
 }
 
 update_game :: proc(game: ^Game, delta_time: f32) {
+	if game.shake_timer > 0 {
+		game.shake_timer = max(0, game.shake_timer - delta_time)
+		if game.shake_timer == 0 {
+			game.shake_strength = 0
+		}
+	}
+
 	switch game.state {
 	case .TITLE:
 		if rl.IsKeyPressed(.UP) || rl.IsKeyPressed(.W) {
@@ -112,6 +128,10 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			game.player.position.x += game.player.speed * delta_time
 		}
 
+		// Apply and gradually damp horizontal recoil.
+		game.player.position.x += game.player.velocity.x * delta_time
+		game.player.velocity.x *= max(0, 1 - RECOIL_HORIZONTAL_DAMPING * delta_time)
+
 		if game.player.grounded && (rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP)) {
 			game.player.velocity.y = -JUMP_SPEED
 			game.player.grounded = false
@@ -143,9 +163,15 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		// Keep player within window bounds
 		if game.player.position.x < 0 {
 			game.player.position.x = 0
+			if game.player.velocity.x < 0 {
+				game.player.velocity.x = 0
+			}
 		}
 		if game.player.position.x > f32(WINDOW_WIDTH - PLAYER_WIDTH) {
 			game.player.position.x = f32(WINDOW_WIDTH - PLAYER_WIDTH)
+			if game.player.velocity.x > 0 {
+				game.player.velocity.x = 0
+			}
 		}
 
 		// Aim the shotgun at the mouse cursor.
@@ -163,8 +189,12 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			direction := rl.Vector2{mouse_position.x - shotgun_anchor.x, mouse_position.y - shotgun_anchor.y} // Calculate the direction vector from the shotgun to the mouse cursor
 			direction_length := math.sqrt(direction.x * direction.x + direction.y * direction.y) // Calculate the length of the direction vector
 			if direction_length > 0 { // Normalize the direction vector to get a unit vector
+				trigger_screen_shake(game, 5)
 				direction.x /= direction_length
 				direction.y /= direction_length
+				// Recoil launches the player opposite the shot's aim direction.
+				game.player.velocity.x -= direction.x * SHOTGUN_RECOIL_SPEED
+				game.player.velocity.y -= direction.y * SHOTGUN_RECOIL_SPEED
 				aim_angle := math.atan2(direction.y, direction.x)
 				spread := math.to_radians(SHOTGUN_SPREAD_DEGREES)
 
@@ -213,6 +243,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 					game.player.health = 0
 				}
 				game.player.damage_cooldown = 1
+				trigger_screen_shake(game, 6)
 				break
 			}
 		}
@@ -248,6 +279,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 					}
 					if rl.CheckCollisionCircleRec(projectile.position, projectile.radius, platform_rect) {
 						append(&game.impacts, Impact_Effect{position = projectile.position})
+						trigger_screen_shake(game, 3)
 						remove_projectile = true
 						hit_platform = true
 						break
@@ -287,6 +319,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 					distance := math.sqrt(distance_x * distance_x + distance_y * distance_y)
 					enemy.health -= shotgun_damage_at_distance(distance)
 					update_enemy_speed(enemy)
+					trigger_screen_shake(game, 2)
 					remove_projectile = true
 					if enemy.health <= 0 {
 						ordered_remove(&game.enemies, enemy_index)

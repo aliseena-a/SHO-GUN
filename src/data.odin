@@ -54,6 +54,8 @@ Game :: struct {
 	state:     Game_State,
 	menu_selection: int,
 	assets_loaded: bool,
+	shake_timer: f32,
+	shake_strength: f32,
 	player:    Player,
 	shotgun:   Shotgun,
 	impact_texture: rl.Texture2D,

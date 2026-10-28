@@ -30,11 +30,27 @@ render_game :: proc(game: Game) {
 		}
 	case .TUTORIAL:
 		draw_centered_text("TUTORIAL", 110, 42, rl.RAYWHITE)
-		draw_centered_text("A/D: MOVE   SPACE: JUMP   LEFT CLICK: SHOOT", 200, 24, rl.LIGHTGRAY)
+		draw_centered_text("A/D: MOVE   SPACE: JUMP   LEFT CLICK: SHOOT + RECOIL", 200, 24, rl.LIGHTGRAY)
 	case .PAUSED:
 		draw_centered_text("GAME PAUSED", 200, 40, rl.RAYWHITE)
 		draw_centered_text("Press M/Enter to resume, ESC to exit", 270, 20, rl.SKYBLUE)
 	case .PLAYING:
+		shake_x, shake_y: i32
+		if game.shake_timer > 0 {
+			shake_magnitude := i32(max(1, int(game.shake_strength * game.shake_timer / SCREEN_SHAKE_DURATION)))
+			shake_x = rl.GetRandomValue(-shake_magnitude, shake_magnitude)
+			shake_y = rl.GetRandomValue(-shake_magnitude, shake_magnitude)
+		}
+		camera := rl.Camera2D{
+			offset = rl.Vector2{
+				f32(WINDOW_WIDTH) / 2 + f32(shake_x),
+				f32(WINDOW_HEIGHT) / 2 + f32(shake_y),
+			},
+			target = rl.Vector2{f32(WINDOW_WIDTH) / 2, f32(WINDOW_HEIGHT) / 2},
+			zoom   = 1,
+		}
+		// Shake the game world while keeping menus and screen UI steady.
+		rl.BeginMode2D(camera)
 
 		// Draw platforms
 		for platform in game.platforms {
@@ -130,5 +146,7 @@ render_game :: proc(game: Game) {
 			rl.DrawText(health_text, health_text_x, i32(enemy.position.y) - 42, 18, rl.RAYWHITE)
 			rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
 		}
+
+		rl.EndMode2D()
 	}
 }
