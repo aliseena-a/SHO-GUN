@@ -8,6 +8,20 @@ draw_centered_text :: proc(text: cstring, y, font_size: i32, color: rl.Color) {
 	rl.DrawText(text, x, y, font_size, color)
 }
 
+game_camera :: proc(game: Game) -> rl.Camera2D {
+	return rl.Camera2D{
+		offset = rl.Vector2{
+			f32(WINDOW_WIDTH) / 2 + game.camera_shake_offset.x,
+			f32(WINDOW_HEIGHT) / 2 + game.camera_shake_offset.y,
+		},
+		target = rl.Vector2{
+			game.player.position.x + f32(PLAYER_WIDTH) / 2,
+			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+		},
+		zoom = 2,
+	}
+}
+
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
@@ -35,22 +49,8 @@ render_game :: proc(game: Game) {
 		draw_centered_text("GAME PAUSED", 200, 40, rl.RAYWHITE)
 		draw_centered_text("Press M/Enter to resume, ESC to exit", 270, 20, rl.SKYBLUE)
 	case .PLAYING:
-		shake_x, shake_y: i32
-		if game.shake_timer > 0 {
-			shake_magnitude := i32(max(1, int(game.shake_strength * game.shake_timer / SCREEN_SHAKE_DURATION)))
-			shake_x = rl.GetRandomValue(-shake_magnitude, shake_magnitude)
-			shake_y = rl.GetRandomValue(-shake_magnitude, shake_magnitude)
-		}
-		camera := rl.Camera2D{
-			offset = rl.Vector2{
-				f32(WINDOW_WIDTH) / 2 + f32(shake_x),
-				f32(WINDOW_HEIGHT) / 2 + f32(shake_y),
-			},
-			target = rl.Vector2{f32(WINDOW_WIDTH) / 2, f32(WINDOW_HEIGHT) / 2},
-			zoom   = 1,
-		}
-		// Shake the game world while keeping menus and screen UI steady.
-		rl.BeginMode2D(camera)
+		// Follow the player and apply shake to the game world.
+		rl.BeginMode2D(game_camera(game))
 
 		// Draw platforms
 		for platform in game.platforms {
@@ -65,16 +65,42 @@ render_game :: proc(game: Game) {
 			)
 		}
 
-		// Draw player
-		rl.DrawRectangleRec(
-			rl.Rectangle{
-				game.player.position.x,
-				game.player.position.y,
-				f32(PLAYER_WIDTH),
-				f32(PLAYER_HEIGHT),
-			},
-			rl.SKYBLUE,
-		)
+		// Draw the current sprite frame, flipping it when the player aims left.
+		if game.player_texture.id != 0 {
+			source_width := f32(PLAYER_SPRITE_FRAME_WIDTH)
+			source_x := f32(game.player.animation_frame * PLAYER_SPRITE_FRAME_WIDTH)
+			if game.player.facing_left {
+				source_width = -source_width
+			}
+			rl.DrawTexturePro(
+				game.player_texture,
+				rl.Rectangle{
+					source_x,
+					f32(game.player.animation_row * PLAYER_SPRITE_FRAME_HEIGHT),
+					source_width,
+					f32(PLAYER_SPRITE_FRAME_HEIGHT),
+				},
+				rl.Rectangle{
+					game.player.position.x,
+					game.player.position.y,
+					f32(PLAYER_WIDTH),
+					f32(PLAYER_HEIGHT),
+				},
+				rl.Vector2{},
+				0,
+				rl.WHITE,
+			)
+		} else {
+			rl.DrawRectangleRec(
+				rl.Rectangle{
+					game.player.position.x,
+					game.player.position.y,
+					f32(PLAYER_WIDTH),
+					f32(PLAYER_HEIGHT),
+				},
+				rl.SKYBLUE,
+			)
+		}
 
 		player_health_text := fmt.ctprintf("Health = {}", game.player.health)
 		player_health_text_x :=
@@ -96,8 +122,8 @@ render_game :: proc(game: Game) {
 			rl.DrawTexturePro(
 				game.shotgun.texture,
 				rl.Rectangle{0, 0, f32(game.shotgun.texture.width), f32(game.shotgun.texture.height)},
-				rl.Rectangle{shotgun_anchor.x, shotgun_anchor.y, 78, 20},
-				rl.Vector2{0, 10},
+				rl.Rectangle{shotgun_anchor.x, shotgun_anchor.y, 40, 15},
+				rl.Vector2{0, 7.5},
 				game.shotgun.angle_degrees,
 				rl.WHITE,
 			)

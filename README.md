@@ -19,9 +19,9 @@ The shotgun and impact textures are loaded during startup before the first frame
 
 ## Source Tour
 
-- `src/data.odin` defines `Player`, `Enemy`, `Shotgun`, `Projectile`, `Impact_Effect`, and `Platform` structs.
-- `src/game_states.odin` defines game-state logic, mouse aiming, projectile firing/collision, and opposite-direction shotgun recoil.
-- `src/render.odin` draws the current state, attached shotgun, projectiles, and terrain impact animations separately from update logic.
+- `src/data.odin` defines the player animation state and `Enemy`, `Shotgun`, `Projectile`, `Impact_Effect`, and `Platform` data.
+- `src/game_states.odin` updates player walk/run/jump/fall animation alongside mouse aiming, projectile firing/collision, and shotgun recoil.
+- `src/render.odin` follows the player with the camera and draws the player spritesheet, smaller attached shotgun, projectiles, and terrain impact animations separately from update logic.
 - `src/main.odin` initializes the game and runs the update/render loop.
 - `docs/gdd.md` contains the locked project scope and cut line.
 

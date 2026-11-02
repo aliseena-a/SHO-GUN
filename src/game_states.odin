@@ -5,6 +5,10 @@ import rl "vendor:raylib"
 
 PLAYER_WIDTH :: 30
 PLAYER_HEIGHT :: 42	
+PLAYER_SPRITE_FRAME_WIDTH :: 30
+PLAYER_SPRITE_FRAME_HEIGHT :: 42
+PLAYER_ANIMATION_FPS :: 10.0
+PLAYER_RUN_SPEED_THRESHOLD :: 90.0
 GRAVITY :: 1200.0
 JUMP_SPEED :: 520.0
 SHOTGUN_RECOIL_SPEED :: 420.0
@@ -50,7 +54,14 @@ reset_level :: proc(game: ^Game) {
 	game.player.velocity = {}
 	game.player.grounded = false
 	game.player.damage_cooldown = 0
+	game.player.animation_time = 0
+	game.player.jump_start_timer = 0
+	game.player.animation_row = 0
+	game.player.animation_frame = 0
 	game.shotgun.angle_degrees = 0
+	game.shake_timer = 0
+	game.shake_strength = 0
+	game.camera_shake_offset = {}
 	clear(&game.projectiles)
 	clear(&game.impacts)
 	clear(&game.enemies)
@@ -80,8 +91,15 @@ reset_level :: proc(game: ^Game) {
 update_game :: proc(game: ^Game, delta_time: f32) {
 	if game.shake_timer > 0 {
 		game.shake_timer = max(0, game.shake_timer - delta_time)
-		if game.shake_timer == 0 {
+		if game.shake_timer > 0 {
+			shake_magnitude := i32(max(1, int(game.shake_strength * game.shake_timer / SCREEN_SHAKE_DURATION)))
+			game.camera_shake_offset = rl.Vector2{
+				f32(rl.GetRandomValue(-shake_magnitude, shake_magnitude)),
+				f32(rl.GetRandomValue(-shake_magnitude, shake_magnitude)),
+			}
+		} else {
 			game.shake_strength = 0
+			game.camera_shake_offset = {}
 		}
 	}
 
@@ -121,10 +139,12 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
-		if rl.IsKeyDown(.A) || rl.IsKeyDown(.LEFT) {
+		move_left := rl.IsKeyDown(.A) || rl.IsKeyDown(.LEFT)
+		move_right := rl.IsKeyDown(.D) || rl.IsKeyDown(.RIGHT)
+		if move_left {
 			game.player.position.x -= game.player.speed * delta_time
 		}
-		if rl.IsKeyDown(.D) || rl.IsKeyDown(.RIGHT) {
+		if move_right {
 			game.player.position.x += game.player.speed * delta_time
 		}
 
@@ -135,6 +155,10 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		if game.player.grounded && (rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP)) {
 			game.player.velocity.y = -JUMP_SPEED
 			game.player.grounded = false
+			game.player.jump_start_timer = 0.12
+		}
+		if game.player.jump_start_timer > 0 {
+			game.player.jump_start_timer = max(0, game.player.jump_start_timer - delta_time)
 		}
 
 		// Apply gravity and update player position
@@ -179,10 +203,38 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			game.player.position.x + f32(PLAYER_WIDTH) / 2,
 			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
 		}
-		mouse_position := rl.GetMousePosition() // Get the mouse position in screen coordinates
+		mouse_position := rl.GetScreenToWorld2D(rl.GetMousePosition(), game_camera(game^))
+		game.player.facing_left = mouse_position.x < shotgun_anchor.x
 		game.shotgun.angle_degrees = math.to_degrees( // Convert the angle from radians to degrees
 			math.atan2(mouse_position.y - shotgun_anchor.y, mouse_position.x - shotgun_anchor.x), 
 		)
+
+		// Choose a movement animation row and advance its frames.
+		game.player.animation_time += delta_time
+		if !game.player.grounded {
+			if game.player.jump_start_timer > 0 {
+				game.player.animation_row = 2
+				game.player.animation_frame = 0
+			} else if game.player.velocity.y < -80 {
+				game.player.animation_row = 2
+				game.player.animation_frame = 1
+			} else if game.player.velocity.y < 80 {
+				game.player.animation_row = 2
+				game.player.animation_frame = 2
+			} else {
+				game.player.animation_row = 3
+				game.player.animation_frame = int(game.player.animation_time * PLAYER_ANIMATION_FPS) % 2
+			}
+		} else if math.abs(game.player.velocity.x) > PLAYER_RUN_SPEED_THRESHOLD {
+			game.player.animation_row = 1
+			game.player.animation_frame = int(game.player.animation_time * PLAYER_ANIMATION_FPS) % 6
+		} else if move_left || move_right {
+			game.player.animation_row = 0
+			game.player.animation_frame = int(game.player.animation_time * PLAYER_ANIMATION_FPS) % 6
+		} else {
+			game.player.animation_row = 0
+			game.player.animation_frame = 0
+		}
 
 		// Fire six projectiles in a spread toward the cursor when clicked.
 		if rl.IsMouseButtonPressed(.LEFT) {

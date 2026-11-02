@@ -9,6 +9,11 @@ Player :: struct {
 	velocity: rl.Vector2,
 	grounded: bool,
 	damage_cooldown: f32,
+	facing_left: bool,
+	animation_time: f32,
+	jump_start_timer: f32,
+	animation_row: int,
+	animation_frame: int,
 }
 
 Enemy :: struct {
@@ -56,7 +61,9 @@ Game :: struct {
 	assets_loaded: bool,
 	shake_timer: f32,
 	shake_strength: f32,
+	camera_shake_offset: rl.Vector2,
 	player:    Player,
+	player_texture: rl.Texture2D,
 	shotgun:   Shotgun,
 	impact_texture: rl.Texture2D,
 	projectiles: [dynamic]Projectile,
