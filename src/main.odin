@@ -38,14 +38,26 @@ main :: proc() {
 	// Load all textures before the first frame is shown.
 	game.player_texture = rl.LoadTexture("../assets/art/my_art/player_spritesheet.png")
 	defer rl.UnloadTexture(game.player_texture)
+	game.armed_player_texture = rl.LoadTexture("../assets/art/my_art/sword/player_armed_spritesheet.png")
+	defer rl.UnloadTexture(game.armed_player_texture)
 	game.shotgun.texture = rl.LoadTexture("../assets/art/weapons pack/shotgun.png")
 	defer rl.UnloadTexture(game.shotgun.texture)
 	game.impact_texture = rl.LoadTexture("../assets/art/Effect and FX Pixel Part 12 Free/587.png")
 	defer rl.UnloadTexture(game.impact_texture)
+	game.light_slash_texture = rl.LoadTexture("../assets/art/Sword Slashes/White Slash Thin/WhiteThinSlash_spritesheet.png")
+	defer rl.UnloadTexture(game.light_slash_texture)
+	game.regular_slash_texture = rl.LoadTexture("../assets/art/Sword Slashes/White Slash Wide/WhiteWideSlash_spritesheet.png")
+	defer rl.UnloadTexture(game.regular_slash_texture)
+	game.group_slash_texture = rl.LoadTexture("../assets/art/Sword Slashes/White Group Slashes/WhiteGroupSlash_spritesheet.png")
+	defer rl.UnloadTexture(game.group_slash_texture)
 	game.assets_loaded =
 		game.player_texture.id != 0 &&
+		game.armed_player_texture.id != 0 &&
 		game.shotgun.texture.id != 0 &&
-		game.impact_texture.id != 0
+		game.impact_texture.id != 0 &&
+		game.light_slash_texture.id != 0 &&
+		game.regular_slash_texture.id != 0 &&
+		game.group_slash_texture.id != 0
 
 	for !rl.WindowShouldClose() {
 		update_game(&game, rl.GetFrameTime())

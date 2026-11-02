@@ -32,6 +32,24 @@ Shotgun :: struct {
 	angle_degrees: f32,
 }
 
+Weapon_Mode :: enum {
+	SHOTGUN,
+	SWORD,
+}
+
+Slash_Type :: enum {
+	LIGHT,
+	REGULAR,
+	GROUP,
+}
+
+Swing_Direction :: enum {
+	RIGHT,
+	LEFT,
+	UP,
+	DOWN,
+}
+
 Projectile :: struct {
 	position: rl.Vector2,
 	velocity: rl.Vector2,
@@ -64,7 +82,27 @@ Game :: struct {
 	camera_shake_offset: rl.Vector2,
 	player:    Player,
 	player_texture: rl.Texture2D,
+	armed_player_texture: rl.Texture2D,
 	shotgun:   Shotgun,
+	weapon_mode: Weapon_Mode,
+	light_slash_texture: rl.Texture2D,
+	regular_slash_texture: rl.Texture2D,
+	group_slash_texture: rl.Texture2D,
+	slash_type: Slash_Type,
+	swing_direction: Swing_Direction,
+	sword_attack_active: bool,
+	sword_attack_elapsed: f32,
+	sword_attack_aim_direction: rl.Vector2,
+	sword_attack_angle: f32,
+	slash_effect_triggered: bool,
+	slash_effect_elapsed: f32,
+	slash_effect_active: bool,
+	slash_effect_position: rl.Vector2,
+	slash_effect_angle: f32,
+	sword_attack_cooldown: f32,
+	left_click_hold_time: f32,
+	left_click_pending: bool,
+	group_slash_held: bool,
 	impact_texture: rl.Texture2D,
 	projectiles: [dynamic]Projectile,
 	impacts:   [dynamic]Impact_Effect,

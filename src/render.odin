@@ -22,6 +22,40 @@ game_camera :: proc(game: Game) -> rl.Camera2D {
 	}
 }
 
+draw_slash_effect :: proc(game: Game) {
+	if !game.slash_effect_active {
+		return
+	}
+
+	slash_texture := game.light_slash_texture
+	frame_count := SLASH_EFFECT_FRAME_COUNT
+	frame_rate := f32(SLASH_EFFECT_FPS)
+	switch game.slash_type {
+	case .LIGHT:
+		slash_texture = game.light_slash_texture
+	case .REGULAR:
+		slash_texture = game.regular_slash_texture
+	case .GROUP:
+		slash_texture = game.group_slash_texture
+		frame_count = ARMED_GROUP_FRAME_COUNT
+		frame_rate = SWORD_GROUP_FPS
+	}
+	if slash_texture.id == 0 {
+		return
+	}
+
+	frame_index := min(int(game.slash_effect_elapsed * frame_rate), frame_count - 1)
+	slash_center := game.slash_effect_position
+	rl.DrawTexturePro(
+		slash_texture,
+		rl.Rectangle{f32(frame_index * 550), 0, 550, 400},
+		rl.Rectangle{slash_center.x, slash_center.y, 112, 82},
+		rl.Vector2{56, 41},
+		game.slash_effect_angle,
+		rl.Color{255, 255, 255, 220},
+	)
+}
+
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
@@ -45,6 +79,7 @@ render_game :: proc(game: Game) {
 	case .TUTORIAL:
 		draw_centered_text("TUTORIAL", 110, 42, rl.RAYWHITE)
 		draw_centered_text("A/D: MOVE   SPACE: JUMP   LEFT CLICK: SHOOT + RECOIL", 200, 24, rl.LIGHTGRAY)
+		draw_centered_text("Q: SWITCH   SWORD: CLICK LIGHT / HOLD GROUP / RIGHT CLICK REGULAR", 240, 18, rl.LIGHTGRAY)
 	case .PAUSED:
 		draw_centered_text("GAME PAUSED", 200, 40, rl.RAYWHITE)
 		draw_centered_text("Press M/Enter to resume, ESC to exit", 270, 20, rl.SKYBLUE)
@@ -65,8 +100,38 @@ render_game :: proc(game: Game) {
 			)
 		}
 
+		draw_slash_effect(game)
+
 		// Draw the current sprite frame, flipping it when the player aims left.
-		if game.player_texture.id != 0 {
+		if game.weapon_mode == .SWORD && game.armed_player_texture.id != 0 {
+			flip_horizontally := game.player.facing_left &&
+				!(game.sword_attack_active && game.swing_direction == .LEFT)
+			source_width := f32(ARMED_FRAME_WIDTH)
+			source_x := f32(game.player.animation_frame * ARMED_FRAME_WIDTH)
+			draw_origin_x := f32(ARMED_ORIGIN_X)
+			if flip_horizontally {
+				source_width = -source_width
+				draw_origin_x = f32(ARMED_FRAME_WIDTH - ARMED_ORIGIN_X - PLAYER_WIDTH)
+			}
+			rl.DrawTexturePro(
+				game.armed_player_texture,
+				rl.Rectangle{
+					source_x,
+					f32(game.player.animation_row * ARMED_FRAME_HEIGHT),
+					source_width,
+					f32(ARMED_FRAME_HEIGHT),
+				},
+				rl.Rectangle{
+					game.player.position.x - draw_origin_x,
+					game.player.position.y - f32(ARMED_ORIGIN_Y),
+					f32(ARMED_FRAME_WIDTH),
+					f32(ARMED_FRAME_HEIGHT),
+				},
+				rl.Vector2{},
+				0,
+				rl.WHITE,
+			)
+		} else if game.player_texture.id != 0 {
 			source_width := f32(PLAYER_SPRITE_FRAME_WIDTH)
 			source_x := f32(game.player.animation_frame * PLAYER_SPRITE_FRAME_WIDTH)
 			if game.player.facing_left {
@@ -118,7 +183,7 @@ render_game :: proc(game: Game) {
 			game.player.position.x + f32(PLAYER_WIDTH) / 2,
 			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
 		}
-		if game.shotgun.texture.id != 0 {
+		if game.weapon_mode == .SHOTGUN && game.shotgun.texture.id != 0 {
 			rl.DrawTexturePro(
 				game.shotgun.texture,
 				rl.Rectangle{0, 0, f32(game.shotgun.texture.width), f32(game.shotgun.texture.height)},
@@ -128,7 +193,6 @@ render_game :: proc(game: Game) {
 				rl.WHITE,
 			)
 		}
-
 		// Draw active projectiles.
 		for projectile in game.projectiles {
 			rl.DrawCircleV(projectile.position, projectile.radius, rl.ORANGE)
