@@ -20,7 +20,7 @@ game_camera :: proc(game: Game) -> rl.Camera2D {
 			game.player.position.x + f32(PLAYER_WIDTH) / 2,
 			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
 		},
-		zoom = 2,
+		zoom = 1,
 	}
 }
 

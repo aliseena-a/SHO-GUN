@@ -14,8 +14,8 @@ DUMMY_SOURCE_X :: 86.0
 DUMMY_SOURCE_Y :: 84.0
 DUMMY_SOURCE_WIDTH :: 297.0
 DUMMY_SOURCE_HEIGHT :: 475.0
-ENEMY_AGGRO_RANGE :: 480.0
-ENEMY_AGGRO_VERTICAL_RANGE :: 340.0
+ENEMY_AGGRO_RANGE :: 220.0 
+ENEMY_AGGRO_VERTICAL_RANGE :: 140.0
 ENEMY_LEASH_RANGE :: 600.0
 ENEMY_LEASH_VERTICAL_RANGE :: 460.0
 ENEMY_ATTACK_RANGE :: 38.0
@@ -108,6 +108,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
 	}
 
+	// Iterate backwards to allow safe removal of dead enemies during the loop.
 	for enemy_index := len(game.enemies) - 1; enemy_index >= 0; enemy_index -= 1 {
 		enemy := &game.enemies[enemy_index]
 		enemy.hit_flash_timer = max(0, enemy.hit_flash_timer - delta_time)
@@ -121,6 +122,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			continue
 		}
 
+		// Detection requires both horizontal and vertical distance to be in range.
 		enemy_center := rl.Vector2{enemy.position.x + ENEMY_WIDTH / 2, enemy.position.y + ENEMY_HEIGHT / 2}
 		to_player := rl.Vector2{player_center.x - enemy_center.x, player_center.y - enemy_center.y}
 		distance := math.sqrt(to_player.x * to_player.x + to_player.y * to_player.y)
@@ -132,7 +134,8 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		// In chase, delay jumps toward a player above or drop through a platform
 		// when the player is below.
 		if enemy.state == .CHASE && player_detected && enemy.grounded {
-			if to_player.y < -ENEMY_DROP_THRESHOLD && enemy.jump_cooldown == 0 {
+			if to_player.y < -ENEMY_DROP_THRESHOLD && enemy.jump_cooldown == 0 { // Jump toward the player if they are above and the enemy is ready to jump.
+				// A negative timer means the reaction delay has not started yet.
 				if enemy.jump_reaction_timer < 0 {
 					enemy.jump_reaction_timer = ENEMY_JUMP_REACTION_DELAY
 				} else {
@@ -144,7 +147,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 					enemy.jump_cooldown = ENEMY_JUMP_COOLDOWN
 					enemy.jump_reaction_timer = -1
 				}
-			} else if to_player.y > ENEMY_DROP_THRESHOLD {
+			} else if to_player.y > ENEMY_DROP_THRESHOLD { // Drop through a platform if the player is below and the enemy is above.
 				enemy.jump_reaction_timer = -1
 				for platform in game.platforms {
 					enemy_bottom := enemy.position.y + ENEMY_HEIGHT
@@ -152,6 +155,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 						enemy.position.x + ENEMY_WIDTH > platform.position.x &&
 						enemy.position.x < platform.position.x + platform.size.x
 					if overlaps_platform && math.abs(enemy_bottom - platform.position.y) <= 1.5 {
+						// Ignore this platform until the enemy has passed below it.
 						enemy.drop_through_platform_y = platform.position.y
 						enemy.grounded = false
 						break
@@ -180,16 +184,16 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		case .PATROL:
 			if player_detected {
 				enemy.state = .CHASE
-			} else if enemy.position.x < enemy.left_bound {
+			} else if enemy.position.x < enemy.left_bound {  // Patrol back and forth between the left and right bounds.
 				enemy.patrol_direction = 1
 				movement_x = enemy.speed
-			} else if enemy.position.x > enemy.right_bound {
+			} else if enemy.position.x > enemy.right_bound { 
 				enemy.patrol_direction = -1
 				movement_x = -enemy.speed
 			} else {
 				movement_x = enemy.speed * enemy.patrol_direction
 			}
-		case .CHASE:
+		case .CHASE: // Chase the player while they are within leash range, otherwise return to patrol.
 			player_outside_leash :=
 				math.abs(to_player.x) > ENEMY_LEASH_RANGE ||
 				math.abs(to_player.y) > ENEMY_LEASH_VERTICAL_RANGE
@@ -202,6 +206,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				}
 				movement_x = enemy.speed * enemy.patrol_direction
 			} else if distance <= ENEMY_ATTACK_RANGE && enemy.attack_cooldown == 0 {
+				// Start a new attack only when close enough and its cooldown has ended.
 				enemy.state = .ATTACK
 				enemy.patrol_direction = 1
 				if to_player.x < 0 {
@@ -218,7 +223,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				}
 				movement_x = enemy.speed * enemy.patrol_direction
 			}
-		case .ATTACK:
+		case .ATTACK: // Attack the player, applying damage only once per animation cycle.
 			enemy.state_timer += delta_time
 			enemy.animation_time = enemy.state_timer
 			enemy.animation_frame = min(
@@ -226,6 +231,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				ENEMY_ATTACK_FRAME_COUNT - 1,
 			)
 			if !enemy.attack_hit_applied && enemy.animation_frame >= ENEMY_ATTACK_HIT_FRAME {
+				// This flag prevents the same attack animation from hitting repeatedly.
 				if distance <= ENEMY_ATTACK_RANGE + 12 && game.player.damage_cooldown == 0 {
 					game.player.health = max(0, game.player.health - ENEMY_ATTACK_DAMAGE)
 					game.player.damage_cooldown = 0.6
@@ -241,6 +247,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		case .HURT:
 			enemy.state_timer += delta_time
 			if enemy.state_timer >= ENEMY_HURT_DURATION {
+				// Resume the interrupted state, but restart pursuit after being hit mid-attack.
 				enemy.state = enemy.previous_state
 				if enemy.state == .ATTACK {
 					enemy.state = .CHASE
@@ -248,12 +255,13 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				enemy.state_timer = 0
 			}
 		case .DEAD:
-			enemy.state_timer += delta_time
+			enemy.state_timer += delta_time // 
 			enemy.animation_frame = min(
 				int(enemy.state_timer * ENEMY_DEATH_FPS),
 				ENEMY_DEATH_FRAME_COUNT - 1,
 			)
 			if enemy.state_timer >= enemy_animation_duration(.DEAD) {
+				// Remove only after the death animation has finished.
 				ordered_remove(&game.enemies, enemy_index)
 				continue
 			}
@@ -274,6 +282,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				enemy.position.x + ENEMY_WIDTH > platform.position.x &&
 				enemy.position.x < platform.position.x + platform.size.x
 			is_dropping_through := enemy.drop_through_platform_y == platform.position.y
+			// Land only while descending through a platform's top edge.
 			if overlaps_platform && !is_dropping_through && enemy.velocity_y >= 0 &&
 			   previous_bottom <= platform.position.y && enemy_bottom >= platform.position.y {
 				enemy.position.y = platform.position.y - ENEMY_HEIGHT
