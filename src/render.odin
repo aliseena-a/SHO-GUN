@@ -3,11 +3,13 @@ package sho_gun
 import fmt "core:fmt"
 import rl "vendor:raylib"
 
+// Draw a line of text centered in the game window.
 draw_centered_text :: proc(text: cstring, y, font_size: i32, color: rl.Color) {
 	x := (WINDOW_WIDTH - rl.MeasureText(text, font_size)) / 2
 	rl.DrawText(text, x, y, font_size, color)
 }
 
+// Keep the player centered while adding the current screen shake.
 game_camera :: proc(game: Game) -> rl.Camera2D {
 	return rl.Camera2D{
 		offset = rl.Vector2{
@@ -22,6 +24,7 @@ game_camera :: proc(game: Game) -> rl.Camera2D {
 	}
 }
 
+// Draw the slash frame currently selected by the sword update.
 draw_slash_effect :: proc(game: Game) {
 	if !game.slash_effect_active {
 		return
@@ -57,6 +60,7 @@ draw_slash_effect :: proc(game: Game) {
 }
 
 // Each noBKG strip has its own horizontal frame width but a shared 64px height.
+// Choose the strip from the enemy state and align the sprite to its feet.
 draw_enemy :: proc(game: Game, enemy: Enemy) {
 	if enemy.is_dummy {
 		return
@@ -129,6 +133,7 @@ draw_enemy :: proc(game: Game, enemy: Enemy) {
 	)
 }
 
+// Draw the current screen, including the world when gameplay is active.
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()

@@ -1,0 +1,164 @@
+package sho_gun
+
+import math "core:math"
+import rl "vendor:raylib"
+
+SHOTGUN_RECOIL_SPEED :: 420.0
+PROJECTILE_SPEED :: 700.0
+PROJECTILE_RADIUS :: 4.0
+SHOTGUN_PELLET_COUNT :: 6
+SHOTGUN_SPREAD_DEGREES :: f32(18)
+SHOTGUN_BASE_DAMAGE :: 1.0
+SHOTGUN_MIN_DAMAGE :: 0.25
+SHOTGUN_DAMAGE_FALLOFF_DISTANCE :: 800.0
+IMPACT_FRAME_WIDTH :: 64
+IMPACT_FRAME_HEIGHT :: 64
+IMPACT_FRAME_COUNT :: 13
+IMPACT_ANIMATION_FPS :: 24.0
+IMPACT_LIFETIME :: f32(IMPACT_FRAME_COUNT) / IMPACT_ANIMATION_FPS
+
+// Reduce pellet damage as the distance to the target increases.
+shotgun_damage_at_distance :: proc(distance: f32) -> f32 {
+	damage := SHOTGUN_BASE_DAMAGE - distance / SHOTGUN_DAMAGE_FALLOFF_DISTANCE
+	if damage < SHOTGUN_MIN_DAMAGE {
+		return SHOTGUN_MIN_DAMAGE
+	}
+	return damage
+}
+
+// Fire the shotgun spread and apply its movement recoil.
+fire_shotgun :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) {
+	// Fire six projectiles in a spread toward the cursor when clicked.
+	if game.weapon_mode == .SHOTGUN && rl.IsMouseButtonPressed(.LEFT) {
+		direction := rl.Vector2{mouse_position.x - shotgun_anchor.x, mouse_position.y - shotgun_anchor.y} // Calculate the direction vector from the shotgun to the mouse cursor
+		direction_length := math.sqrt(direction.x * direction.x + direction.y * direction.y) // Calculate the length of the direction vector
+		if direction_length > 0 { // Normalize the direction vector to get a unit vector
+			trigger_screen_shake(game, 5)
+			direction.x /= direction_length
+			direction.y /= direction_length
+			// Recoil launches the player opposite the shot's aim direction.
+			game.player.velocity.x -= direction.x * SHOTGUN_RECOIL_SPEED
+			game.player.velocity.y -= direction.y * SHOTGUN_RECOIL_SPEED
+			aim_angle := math.atan2(direction.y, direction.x)
+			spread := math.to_radians(SHOTGUN_SPREAD_DEGREES)
+
+			for pellet_index in 0..<SHOTGUN_PELLET_COUNT { // Loop through each pellet and calculate its angle based on the spread
+				spread_fraction := f32(pellet_index) / f32(SHOTGUN_PELLET_COUNT - 1) - 0.5
+				pellet_angle := aim_angle + spread_fraction * spread
+				pellet_direction := rl.Vector2{math.cos(pellet_angle), math.sin(pellet_angle)}
+				append(&game.projectiles, Projectile{
+					position = rl.Vector2{
+						shotgun_anchor.x + pellet_direction.x * 42,
+						shotgun_anchor.y + pellet_direction.y * 42,
+					},
+					velocity = rl.Vector2{
+						pellet_direction.x * PROJECTILE_SPEED,
+						pellet_direction.y * PROJECTILE_SPEED,
+					},
+					radius = PROJECTILE_RADIUS,
+				})
+			}
+		}
+	}
+}
+
+// Move pellets, stop them on hits, and expire terrain impact effects.
+update_projectiles :: proc(game: ^Game, delta_time: f32) {
+	// Move projectiles, stopping them at platforms or enemies.
+	for projectile_index := len(game.projectiles) - 1; projectile_index >= 0; projectile_index -= 1 {
+		projectile := &game.projectiles[projectile_index]
+		movement := rl.Vector2{
+			projectile.velocity.x * delta_time,
+			projectile.velocity.y * delta_time,
+		}
+		movement_distance := math.sqrt(movement.x * movement.x + movement.y * movement.y)
+		step_count := int(math.ceil(movement_distance / (projectile.radius * 2)))
+		if step_count < 1 {
+			step_count = 1
+		}
+
+		remove_projectile :=
+			false
+		hit_platform := false
+
+		// Small movement steps prevent fast pellets tunneling through platforms.
+		for step_index in 0..<step_count {
+			projectile.position.x += movement.x / f32(step_count)
+			projectile.position.y += movement.y / f32(step_count)
+
+			for platform in game.platforms {
+				platform_rect := rl.Rectangle{
+					platform.position.x,
+					platform.position.y,
+					platform.size.x,
+					platform.size.y,
+				}
+				if rl.CheckCollisionCircleRec(projectile.position, projectile.radius, platform_rect) {
+					append(&game.impacts, Impact_Effect{position = projectile.position})
+					trigger_screen_shake(game, 3)
+					remove_projectile = true
+					hit_platform = true
+					break
+				}
+			}
+
+			if hit_platform {
+				break
+			}
+
+			if projectile.position.x < 0 ||
+			   projectile.position.x > f32(WINDOW_WIDTH) ||
+			   projectile.position.y < 0 ||
+			   projectile.position.y > f32(WINDOW_HEIGHT) {
+				remove_projectile = true
+				break
+			}
+		}
+
+		enemy_index := 0
+		for enemy_index < len(game.enemies) && !remove_projectile {
+			enemy := &game.enemies[enemy_index]
+			if enemy.state == .DEAD {
+				enemy_index += 1
+				continue
+			}
+			enemy_dimensions := enemy_size(enemy^)
+			hit_enemy :=
+				projectile.position.x + projectile.radius >= enemy.position.x &&
+				projectile.position.x - projectile.radius <= enemy.position.x + enemy_dimensions.x &&
+				projectile.position.y + projectile.radius >= enemy.position.y &&
+				projectile.position.y - projectile.radius <= enemy.position.y + enemy_dimensions.y
+
+			if hit_enemy {
+				player_center := rl.Vector2{
+					game.player.position.x + f32(PLAYER_WIDTH) / 2,
+					game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+				}
+				enemy_center := rl.Vector2{
+					enemy.position.x + enemy_dimensions.x / 2,
+					enemy.position.y + enemy_dimensions.y / 2,
+				}
+				distance_x := player_center.x - enemy_center.x
+				distance_y := player_center.y - enemy_center.y
+				distance := math.sqrt(distance_x * distance_x + distance_y * distance_y)
+				damage_enemy(enemy, shotgun_damage_at_distance(distance), projectile.velocity.x)
+				trigger_screen_shake(game, 2)
+				remove_projectile = true
+			} else {
+				enemy_index += 1
+			}
+		}
+
+		if remove_projectile {
+			ordered_remove(&game.projectiles, projectile_index)
+		}
+	}
+
+	// Advance impact animations and remove finished effects.
+	for impact_index := len(game.impacts) - 1; impact_index >= 0; impact_index -= 1 {
+		game.impacts[impact_index].elapsed += delta_time
+		if game.impacts[impact_index].elapsed >= IMPACT_LIFETIME {
+			ordered_remove(&game.impacts, impact_index)
+		}
+	}
+}

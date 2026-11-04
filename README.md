@@ -24,7 +24,11 @@ All player, weapon, slash, and impact textures are loaded during startup before 
 ## Source Tour
 
 - `src/data.odin` defines player and weapon state, slash effects, and `Enemy`, `Projectile`, `Impact_Effect`, and `Platform` data.
-- `src/game_states.odin` updates movement, player weapons, projectile collisions, and the enemy patrol/chase/attack/hurt/death state machine.
+- `src/game_states.odin` coordinates menus, level reset, screen shake, and per-frame gameplay updates.
+- `src/player.odin` handles player movement, jumping, gravity, platform collision, and movement constants.
+- `src/sword.odin` contains sword input, slash timing, directional damage, and sword animation/effect constants.
+- `src/combat.odin` handles shotgun firing, projectile collisions, impact cleanup, and related constants.
+- `src/enemy.odin` contains enemy damage, patrol/chase/jump behavior, the enemy state machine, and enemy tuning constants.
 - `src/render.odin` follows the player with the camera and draws player/enemy animation strips, slash animations, the shotgun, projectiles, and terrain impacts separately from update logic.
 - `src/main.odin` initializes the game and runs the update/render loop.
 - `docs/gdd.md` contains the locked project scope and cut line.

@@ -1,0 +1,315 @@
+package sho_gun
+
+import math "core:math"
+import rl "vendor:raylib"
+
+ENEMY_HIT_FLASH_DURATION :: 0.12
+ENEMY_KNOCKBACK_SPEED :: 85.0
+ENEMY_KNOCKBACK_DAMPING :: 8.0
+ENEMY_WIDTH :: 26.0
+ENEMY_HEIGHT :: 30.0
+DUMMY_WIDTH :: 30.0
+DUMMY_HEIGHT :: 40.0
+DUMMY_SOURCE_X :: 86.0
+DUMMY_SOURCE_Y :: 84.0
+DUMMY_SOURCE_WIDTH :: 297.0
+DUMMY_SOURCE_HEIGHT :: 475.0
+ENEMY_AGGRO_RANGE :: 480.0
+ENEMY_AGGRO_VERTICAL_RANGE :: 340.0
+ENEMY_LEASH_RANGE :: 600.0
+ENEMY_LEASH_VERTICAL_RANGE :: 460.0
+ENEMY_ATTACK_RANGE :: 38.0
+ENEMY_JUMP_SPEED :: 520.0
+ENEMY_JUMP_COOLDOWN :: 2.5
+ENEMY_JUMP_REACTION_DELAY :: 0.7
+ENEMY_DROP_THRESHOLD :: 40.0
+ENEMY_ATTACK_DAMAGE :: 1
+ENEMY_ATTACK_COOLDOWN :: 0.75
+ENEMY_HURT_DURATION :: 0.12
+ENEMY_ATTACK_HIT_FRAME :: 10
+ENEMY_SPAWN_IDLE_DURATION :: 0.8
+ENEMY_IDLE_FRAME_WIDTH :: 64
+ENEMY_RUN_FRAME_WIDTH :: 96
+ENEMY_ATTACK_FRAME_WIDTH :: 144
+ENEMY_DEATH_FRAME_WIDTH :: 96
+ENEMY_FRAME_HEIGHT :: 64
+ENEMY_FRAME_FOOT_Y :: 44
+ENEMY_IDLE_FRAME_COUNT :: 15
+ENEMY_RUN_FRAME_COUNT :: 8
+ENEMY_ATTACK_FRAME_COUNT :: 22
+ENEMY_DEATH_FRAME_COUNT :: 15
+ENEMY_IDLE_FPS :: 8.0
+ENEMY_RUN_FPS :: 12.0
+ENEMY_ATTACK_FPS :: 24.0
+ENEMY_DEATH_FPS :: 18.0
+ENEMY_RENDER_SCALE :: 1.25
+
+// Adjust movement speed to match the enemy's remaining health.
+update_enemy_speed :: proc(enemy: ^Enemy) {
+	enemy.speed = enemy.base_speed * enemy.health / enemy.max_health
+}
+
+// Return the collision-box size for a normal enemy or the dummy.
+enemy_size :: proc(enemy: Enemy) -> rl.Vector2 {
+	if enemy.is_dummy {
+		return rl.Vector2{DUMMY_WIDTH, DUMMY_HEIGHT}
+	}
+	return rl.Vector2{ENEMY_WIDTH, ENEMY_HEIGHT}
+}
+
+// Calculate how long an enemy's current animation should play.
+enemy_animation_duration :: proc(state: Enemy_State) -> f32 {
+	switch state {
+	case .IDLE:
+		return f32(ENEMY_IDLE_FRAME_COUNT) / ENEMY_IDLE_FPS
+	case .PATROL, .CHASE:
+		return f32(ENEMY_RUN_FRAME_COUNT) / ENEMY_RUN_FPS
+	case .ATTACK:
+		return f32(ENEMY_ATTACK_FRAME_COUNT) / ENEMY_ATTACK_FPS
+	case .HURT:
+		return ENEMY_HURT_DURATION
+	case .DEAD:
+		return f32(ENEMY_DEATH_FRAME_COUNT) / ENEMY_DEATH_FPS
+	}
+	return 0
+}
+
+// Apply hit flash, knockback, damage, and hurt/death state changes.
+damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
+	enemy.hit_flash_timer = ENEMY_HIT_FLASH_DURATION
+	if math.abs(hit_direction_x) > 0.1 {
+		enemy.knockback_velocity.x = (1 if hit_direction_x > 0 else -1) * ENEMY_KNOCKBACK_SPEED
+	}
+	if enemy.is_dummy || enemy.state == .DEAD {
+		return
+	}
+	enemy.health -= damage
+	if enemy.health <= 0 {
+		enemy.health = 0
+		enemy.state = .DEAD
+		enemy.state_timer = 0
+		enemy.animation_time = 0
+		return
+	}
+	if enemy.state != .HURT {
+		enemy.previous_state = enemy.state
+	}
+	enemy.state = .HURT
+	enemy.state_timer = 0
+	enemy.animation_time = 0
+	update_enemy_speed(enemy)
+}
+
+// Run enemy AI, physics, platform collision, and animation updates.
+// Main flow: patrol -> chase -> attack; hurt interrupts, and dead enemies are removed.
+update_enemies :: proc(game: ^Game, delta_time: f32) {
+	player_center := rl.Vector2{
+		game.player.position.x + f32(PLAYER_WIDTH) / 2,
+		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+	}
+
+	for enemy_index := len(game.enemies) - 1; enemy_index >= 0; enemy_index -= 1 {
+		enemy := &game.enemies[enemy_index]
+		enemy.hit_flash_timer = max(0, enemy.hit_flash_timer - delta_time)
+		enemy.attack_cooldown = max(0, enemy.attack_cooldown - delta_time)
+		enemy.jump_cooldown = max(0, enemy.jump_cooldown - delta_time)
+
+		if enemy.is_dummy {
+			enemy.position.x += enemy.knockback_velocity.x * delta_time
+			enemy.knockback_velocity.x *= max(0, 1 - ENEMY_KNOCKBACK_DAMPING * delta_time)
+			enemy.position.x = clamp(enemy.position.x, enemy.left_bound, enemy.right_bound)
+			continue
+		}
+
+		enemy_center := rl.Vector2{enemy.position.x + ENEMY_WIDTH / 2, enemy.position.y + ENEMY_HEIGHT / 2}
+		to_player := rl.Vector2{player_center.x - enemy_center.x, player_center.y - enemy_center.y}
+		distance := math.sqrt(to_player.x * to_player.x + to_player.y * to_player.y)
+		player_detected :=
+			math.abs(to_player.x) <= ENEMY_AGGRO_RANGE &&
+			math.abs(to_player.y) <= ENEMY_AGGRO_VERTICAL_RANGE
+		movement_x := f32(0)
+
+		// In chase, delay jumps toward a player above or drop through a platform
+		// when the player is below.
+		if enemy.state == .CHASE && player_detected && enemy.grounded {
+			if to_player.y < -ENEMY_DROP_THRESHOLD && enemy.jump_cooldown == 0 {
+				if enemy.jump_reaction_timer < 0 {
+					enemy.jump_reaction_timer = ENEMY_JUMP_REACTION_DELAY
+				} else {
+					enemy.jump_reaction_timer = max(0, enemy.jump_reaction_timer - delta_time)
+				}
+				if enemy.jump_reaction_timer == 0 {
+					enemy.velocity_y = -ENEMY_JUMP_SPEED
+					enemy.grounded = false
+					enemy.jump_cooldown = ENEMY_JUMP_COOLDOWN
+					enemy.jump_reaction_timer = -1
+				}
+			} else if to_player.y > ENEMY_DROP_THRESHOLD {
+				enemy.jump_reaction_timer = -1
+				for platform in game.platforms {
+					enemy_bottom := enemy.position.y + ENEMY_HEIGHT
+					overlaps_platform :=
+						enemy.position.x + ENEMY_WIDTH > platform.position.x &&
+						enemy.position.x < platform.position.x + platform.size.x
+					if overlaps_platform && math.abs(enemy_bottom - platform.position.y) <= 1.5 {
+						enemy.drop_through_platform_y = platform.position.y
+						enemy.grounded = false
+						break
+					}
+				}
+			} else {
+				enemy.jump_reaction_timer = -1
+			}
+		} else if enemy.grounded {
+			enemy.jump_reaction_timer = -1
+		}
+
+		// Choose behavior for the enemy's current state and update its transitions.
+		switch enemy.state {
+		case .IDLE:
+			enemy.state_timer += delta_time
+			enemy.animation_time += delta_time
+			enemy.animation_frame = int(enemy.animation_time * ENEMY_IDLE_FPS) % ENEMY_IDLE_FRAME_COUNT
+			if player_detected {
+				enemy.state = .CHASE
+				enemy.state_timer = 0
+			} else if enemy.state_timer >= ENEMY_SPAWN_IDLE_DURATION {
+				enemy.state = .PATROL
+				enemy.state_timer = 0
+			}
+		case .PATROL:
+			if player_detected {
+				enemy.state = .CHASE
+			} else if enemy.position.x < enemy.left_bound {
+				enemy.patrol_direction = 1
+				movement_x = enemy.speed
+			} else if enemy.position.x > enemy.right_bound {
+				enemy.patrol_direction = -1
+				movement_x = -enemy.speed
+			} else {
+				movement_x = enemy.speed * enemy.patrol_direction
+			}
+		case .CHASE:
+			player_outside_leash :=
+				math.abs(to_player.x) > ENEMY_LEASH_RANGE ||
+				math.abs(to_player.y) > ENEMY_LEASH_VERTICAL_RANGE
+			if player_outside_leash {
+				enemy.state = .PATROL
+				if enemy.position.x < enemy.left_bound {
+					enemy.patrol_direction = 1
+				} else if enemy.position.x > enemy.right_bound {
+					enemy.patrol_direction = -1
+				}
+				movement_x = enemy.speed * enemy.patrol_direction
+			} else if distance <= ENEMY_ATTACK_RANGE && enemy.attack_cooldown == 0 {
+				enemy.state = .ATTACK
+				enemy.patrol_direction = 1
+				if to_player.x < 0 {
+					enemy.patrol_direction = -1
+				}
+				enemy.state_timer = 0
+				enemy.animation_time = 0
+				enemy.animation_frame = 0
+				enemy.attack_hit_applied = false
+			} else if math.abs(to_player.x) > ENEMY_ATTACK_RANGE * 0.6 {
+				enemy.patrol_direction = 1
+				if to_player.x < 0 {
+					enemy.patrol_direction = -1
+				}
+				movement_x = enemy.speed * enemy.patrol_direction
+			}
+		case .ATTACK:
+			enemy.state_timer += delta_time
+			enemy.animation_time = enemy.state_timer
+			enemy.animation_frame = min(
+				int(enemy.animation_time * ENEMY_ATTACK_FPS),
+				ENEMY_ATTACK_FRAME_COUNT - 1,
+			)
+			if !enemy.attack_hit_applied && enemy.animation_frame >= ENEMY_ATTACK_HIT_FRAME {
+				if distance <= ENEMY_ATTACK_RANGE + 12 && game.player.damage_cooldown == 0 {
+					game.player.health = max(0, game.player.health - ENEMY_ATTACK_DAMAGE)
+					game.player.damage_cooldown = 0.6
+					trigger_screen_shake(game, 4)
+				}
+				enemy.attack_hit_applied = true
+			}
+			if enemy.state_timer >= enemy_animation_duration(.ATTACK) {
+				enemy.state = .CHASE
+				enemy.attack_cooldown = ENEMY_ATTACK_COOLDOWN
+				enemy.state_timer = 0
+			}
+		case .HURT:
+			enemy.state_timer += delta_time
+			if enemy.state_timer >= ENEMY_HURT_DURATION {
+				enemy.state = enemy.previous_state
+				if enemy.state == .ATTACK {
+					enemy.state = .CHASE
+				}
+				enemy.state_timer = 0
+			}
+		case .DEAD:
+			enemy.state_timer += delta_time
+			enemy.animation_frame = min(
+				int(enemy.state_timer * ENEMY_DEATH_FPS),
+				ENEMY_DEATH_FRAME_COUNT - 1,
+			)
+			if enemy.state_timer >= enemy_animation_duration(.DEAD) {
+				ordered_remove(&game.enemies, enemy_index)
+				continue
+			}
+		}
+
+		enemy.position.x += (movement_x + enemy.knockback_velocity.x) * delta_time
+		enemy.knockback_velocity.x *= max(0, 1 - ENEMY_KNOCKBACK_DAMPING * delta_time)
+
+		// Apply gravity and land on platform tops, except while dropping through one.
+		previous_y := enemy.position.y
+		enemy.velocity_y += GRAVITY * delta_time
+		enemy.position.y += enemy.velocity_y * delta_time
+		enemy.grounded = false
+		for platform in game.platforms {
+			enemy_bottom := enemy.position.y + ENEMY_HEIGHT
+			previous_bottom := previous_y + ENEMY_HEIGHT
+			overlaps_platform :=
+				enemy.position.x + ENEMY_WIDTH > platform.position.x &&
+				enemy.position.x < platform.position.x + platform.size.x
+			is_dropping_through := enemy.drop_through_platform_y == platform.position.y
+			if overlaps_platform && !is_dropping_through && enemy.velocity_y >= 0 &&
+			   previous_bottom <= platform.position.y && enemy_bottom >= platform.position.y {
+				enemy.position.y = platform.position.y - ENEMY_HEIGHT
+				enemy.velocity_y = 0
+				enemy.grounded = true
+			}
+		}
+		if enemy.drop_through_platform_y >= 0 && enemy.position.y > enemy.drop_through_platform_y {
+			enemy.drop_through_platform_y = -1
+		}
+
+		// Patrol limits only apply while wandering, not while pursuing the player.
+		if enemy.state == .PATROL {
+			if enemy.position.x < enemy.left_bound {
+				enemy.position.x = enemy.left_bound
+				enemy.patrol_direction = 1
+				enemy.knockback_velocity.x = max(0, enemy.knockback_velocity.x)
+			} else if enemy.position.x > enemy.right_bound {
+				enemy.position.x = enemy.right_bound
+				enemy.patrol_direction = -1
+				enemy.knockback_velocity.x = min(0, enemy.knockback_velocity.x)
+			}
+		}
+		if enemy.position.x < 0 {
+			enemy.position.x = 0
+			enemy.patrol_direction = 1
+			enemy.knockback_velocity.x = max(0, enemy.knockback_velocity.x)
+		} else if enemy.position.x > f32(WINDOW_WIDTH)-ENEMY_WIDTH {
+			enemy.position.x = f32(WINDOW_WIDTH) - ENEMY_WIDTH
+			enemy.patrol_direction = -1
+			enemy.knockback_velocity.x = min(0, enemy.knockback_velocity.x)
+		}
+
+		if enemy.state == .PATROL || enemy.state == .CHASE {
+			enemy.animation_time += delta_time
+			enemy.animation_frame = int(enemy.animation_time * ENEMY_RUN_FPS) % ENEMY_RUN_FRAME_COUNT
+		}
+	}
+}

@@ -2,6 +2,7 @@ package sho_gun
 
 import rl "vendor:raylib"
 
+// Runtime player position, movement, health, and animation.
 Player :: struct {
 	position: rl.Vector2,
 	speed:    f32,
@@ -16,6 +17,7 @@ Player :: struct {
 	animation_frame: int,
 }
 
+// Enemy AI, movement, combat, and animation state.
 Enemy :: struct {
 	position: rl.Vector2,
 	speed:    f32,
@@ -28,6 +30,7 @@ Enemy :: struct {
 	state_timer: f32,
 	attack_cooldown: f32,
 	jump_cooldown: f32,
+	jump_reaction_timer: f32,
 	animation_time: f32,
 	animation_frame: int,
 	attack_hit_applied: bool,
@@ -41,6 +44,7 @@ Enemy :: struct {
 	right_bound: f32,
 }
 
+// States used by the enemy AI state machine.
 Enemy_State :: enum {
 	IDLE,
 	PATROL,
@@ -50,6 +54,7 @@ Enemy_State :: enum {
 	DEAD
 }
 
+// Knight sprite sheets loaded once at startup.
 Enemy_Animations :: struct {
 	idle: rl.Texture2D,
 	run: rl.Texture2D,
@@ -57,6 +62,7 @@ Enemy_Animations :: struct {
 	death: rl.Texture2D,
 }
 
+// Shared projectile, impact, and platform data.
 Shotgun :: struct {
 	texture:       rl.Texture2D,
 	angle_degrees: f32,
@@ -103,6 +109,7 @@ Game_State :: enum {
 	PAUSED,
 }
 
+// Central runtime data shared by update and rendering systems.
 Game :: struct {
 	state:     Game_State,
 	menu_selection: int,

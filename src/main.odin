@@ -5,6 +5,7 @@ import rl "vendor:raylib"
 WINDOW_WIDTH :: 960 
 WINDOW_HEIGHT :: 540 
 
+// Build the game data, load assets, and run the update/draw loop.
 main :: proc() {
 	game := Game{
 		state   = .TITLE,
@@ -24,7 +25,7 @@ main :: proc() {
 	defer delete(game.enemies)
 	defer delete(game.platforms)
 
-	// Initialize platforms and enemies
+	// Define the platforms used by both player and enemy collision.
 	append(&game.platforms, Platform{position = rl.Vector2{0, WINDOW_HEIGHT - 52}, size = rl.Vector2{WINDOW_WIDTH, 52}})
 	append(&game.platforms, Platform{position = rl.Vector2{210, 385}, size = rl.Vector2{180, 18}})
 	append(&game.platforms, Platform{position = rl.Vector2{490, 310}, size = rl.Vector2{180, 18}})
@@ -75,6 +76,7 @@ main :: proc() {
 		game.enemy_animations.attack.id != 0 &&
 		game.enemy_animations.death.id != 0
 
+	// Each frame updates gameplay first, then draws the current state.
 	for !rl.WindowShouldClose() {
 		update_game(&game, rl.GetFrameTime())
 		render_game(game)

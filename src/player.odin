@@ -1,0 +1,88 @@
+package sho_gun
+
+import rl "vendor:raylib"
+
+PLAYER_WIDTH :: 30
+PLAYER_HEIGHT :: 42	
+PLAYER_SPRITE_FRAME_WIDTH :: 30
+PLAYER_SPRITE_FRAME_HEIGHT :: 42
+ARMED_FRAME_WIDTH :: 64
+ARMED_FRAME_HEIGHT :: 69
+ARMED_ORIGIN_X :: 21
+ARMED_ORIGIN_Y :: 12
+ARMED_IDLE_ROW :: 0
+ARMED_WALK_ROW :: 1
+ARMED_SWING_RIGHT_ROW :: 2
+ARMED_SWING_LEFT_ROW :: 3
+ARMED_SWING_UP_ROW :: 4
+ARMED_SWING_DOWN_ROW :: 5
+ARMED_GROUP_SLASH_ROW :: 6
+ARMED_SWING_FRAME_COUNT :: 8
+ARMED_GROUP_FRAME_COUNT :: 20
+ARMED_IDLE_FRAME_COUNT :: 4
+ARMED_WALK_FRAME_COUNT :: 6
+PLAYER_ANIMATION_FPS :: 10.0
+PLAYER_RUN_SPEED_THRESHOLD :: 90.0
+GRAVITY :: 1200.0
+JUMP_SPEED :: 520.0
+RECOIL_HORIZONTAL_DAMPING :: 5.0
+
+// Apply player input, recoil, gravity, platform landing, and screen limits.
+update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_right: bool) {
+	if move_left {
+		game.player.position.x -= game.player.speed * delta_time
+	}
+	if move_right {
+		game.player.position.x += game.player.speed * delta_time
+	}
+
+	// Apply and gradually damp horizontal recoil while sword attacks animate.
+	game.player.position.x += game.player.velocity.x * delta_time
+	game.player.velocity.x *= max(0, 1 - RECOIL_HORIZONTAL_DAMPING * delta_time)
+
+	if game.player.grounded && (rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP)) {
+		game.player.velocity.y = -JUMP_SPEED
+		game.player.grounded = false
+		game.player.jump_start_timer = 0.12
+	}
+	if game.player.jump_start_timer > 0 {
+		game.player.jump_start_timer = max(0, game.player.jump_start_timer - delta_time)
+	}
+
+	// Apply gravity and update the player's vertical position.
+	previous_y := game.player.position.y
+	game.player.velocity.y += GRAVITY * delta_time
+	game.player.position.y += game.player.velocity.y * delta_time
+	game.player.grounded = false
+
+	// Land on platforms when falling through their top surface.
+	for platform in game.platforms {
+		player_bottom := game.player.position.y + f32(PLAYER_HEIGHT) 
+		previous_bottom := previous_y + f32(PLAYER_HEIGHT)
+		overlaps_horizontally :=
+			game.player.position.x + f32(PLAYER_WIDTH) > platform.position.x &&
+			game.player.position.x < platform.position.x + platform.size.x
+		if overlaps_horizontally &&
+		   game.player.velocity.y >= 0 &&
+		   previous_bottom <= platform.position.y &&
+		   player_bottom >= platform.position.y {
+			game.player.position.y = platform.position.y - f32(PLAYER_HEIGHT)
+			game.player.velocity.y = 0
+			game.player.grounded = true
+		}
+	}
+
+	// Keep player within window bounds
+	if game.player.position.x < 0 {
+		game.player.position.x = 0
+		if game.player.velocity.x < 0 {
+			game.player.velocity.x = 0
+		}
+	}
+	if game.player.position.x > f32(WINDOW_WIDTH - PLAYER_WIDTH) {
+		game.player.position.x = f32(WINDOW_WIDTH - PLAYER_WIDTH)
+		if game.player.velocity.x > 0 {
+			game.player.velocity.x = 0
+		}
+	}
+}
