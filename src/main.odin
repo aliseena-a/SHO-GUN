@@ -50,6 +50,17 @@ main :: proc() {
 	defer rl.UnloadTexture(game.regular_slash_texture)
 	game.group_slash_texture = rl.LoadTexture("../assets/art/Sword Slashes/White Group Slashes/WhiteGroupSlash_spritesheet.png")
 	defer rl.UnloadTexture(game.group_slash_texture)
+	game.dummy_texture = rl.LoadTexture("../assets/art/2D Sword Combat VFX/Sprite Sheet/Dummy.png")
+	defer rl.UnloadTexture(game.dummy_texture)
+	game.enemy_animations.idle = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightIdle_strip.png")
+	defer rl.UnloadTexture(game.enemy_animations.idle)
+	game.enemy_animations.run = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightRun_strip.png")
+	defer rl.UnloadTexture(game.enemy_animations.run)
+	game.enemy_animations.attack = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightAttack_strip.png")
+	defer rl.UnloadTexture(game.enemy_animations.attack)
+	game.enemy_animations.death = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightDeath_strip.png")
+	defer rl.UnloadTexture(game.enemy_animations.death)
+
 	game.assets_loaded =
 		game.player_texture.id != 0 &&
 		game.armed_player_texture.id != 0 &&
@@ -57,7 +68,12 @@ main :: proc() {
 		game.impact_texture.id != 0 &&
 		game.light_slash_texture.id != 0 &&
 		game.regular_slash_texture.id != 0 &&
-		game.group_slash_texture.id != 0
+		game.group_slash_texture.id != 0 &&
+		game.dummy_texture.id != 0 &&
+		game.enemy_animations.idle.id != 0 &&
+		game.enemy_animations.run.id != 0 &&
+		game.enemy_animations.attack.id != 0 &&
+		game.enemy_animations.death.id != 0
 
 	for !rl.WindowShouldClose() {
 		update_game(&game, rl.GetFrameTime())

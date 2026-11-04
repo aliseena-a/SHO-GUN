@@ -56,6 +56,79 @@ draw_slash_effect :: proc(game: Game) {
 	)
 }
 
+// Each noBKG strip has its own horizontal frame width but a shared 64px height.
+draw_enemy :: proc(game: Game, enemy: Enemy) {
+	if enemy.is_dummy {
+		return
+	}
+
+	texture := game.enemy_animations.idle
+	frame_width := ENEMY_IDLE_FRAME_WIDTH
+	frame_count := ENEMY_IDLE_FRAME_COUNT
+	facing_left := enemy.patrol_direction < 0
+	switch enemy.state {
+	case .IDLE:
+		texture = game.enemy_animations.idle
+		frame_width = ENEMY_IDLE_FRAME_WIDTH
+		frame_count = ENEMY_IDLE_FRAME_COUNT
+	case .PATROL, .CHASE:
+		texture = game.enemy_animations.run
+		frame_width = ENEMY_RUN_FRAME_WIDTH
+		frame_count = ENEMY_RUN_FRAME_COUNT
+	case .ATTACK:
+		texture = game.enemy_animations.attack
+		frame_width = ENEMY_ATTACK_FRAME_WIDTH
+		frame_count = ENEMY_ATTACK_FRAME_COUNT
+	case .HURT:
+		texture = game.enemy_animations.idle
+		frame_width = ENEMY_IDLE_FRAME_WIDTH
+		frame_count = ENEMY_IDLE_FRAME_COUNT
+	case .DEAD:
+		texture = game.enemy_animations.death
+		frame_width = ENEMY_DEATH_FRAME_WIDTH
+		frame_count = ENEMY_DEATH_FRAME_COUNT
+	}
+
+	dimensions := enemy_size(enemy)
+	if texture.id == 0 {
+		rl.DrawRectangleRec(
+			rl.Rectangle{enemy.position.x, enemy.position.y, dimensions.x, dimensions.y},
+			rl.RED,
+		)
+		return
+	}
+
+	source_width := f32(frame_width)
+	if facing_left {
+		source_width = -source_width
+	}
+	render_width := f32(frame_width) * ENEMY_RENDER_SCALE
+	render_height := f32(ENEMY_FRAME_HEIGHT) * ENEMY_RENDER_SCALE
+	render_bottom_padding := f32(ENEMY_FRAME_HEIGHT - ENEMY_FRAME_FOOT_Y) * ENEMY_RENDER_SCALE
+	tint := rl.WHITE
+	if enemy.hit_flash_timer > 0 {
+		tint = rl.Color{255, 205, 160, 255}
+	}
+	rl.DrawTexturePro(
+		texture,
+		rl.Rectangle{
+			f32(min(enemy.animation_frame, frame_count - 1) * frame_width),
+			0,
+			source_width,
+			f32(ENEMY_FRAME_HEIGHT),
+		},
+		rl.Rectangle{
+			enemy.position.x + dimensions.x / 2 - render_width / 2,
+			enemy.position.y + dimensions.y - render_height + render_bottom_padding,
+			render_width,
+			render_height,
+		},
+		rl.Vector2{},
+		0,
+		tint,
+	)
+}
+
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
@@ -225,16 +298,50 @@ render_game :: proc(game: Game) {
 		}
 
 		for enemy in game.enemies {
-			rl.DrawRectangleRec(
-				rl.Rectangle{enemy.position.x, enemy.position.y, 26, 30},
-				rl.RED,
-			)
-			health_text := fmt.ctprintf("Health = {:.1f}", enemy.health)
-			health_text_x := i32(enemy.position.x + 13) - rl.MeasureText(health_text, 18) / 2
-			speed_text := fmt.ctprintf("Speed = {:.1f}", enemy.speed)
-			speed_text_x := i32(enemy.position.x + 13) - rl.MeasureText(speed_text, 18) / 2
-			rl.DrawText(health_text, health_text_x, i32(enemy.position.y) - 42, 18, rl.RAYWHITE)
-			rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
+			if !enemy.is_dummy {
+				draw_enemy(game, enemy)
+				if enemy.state != .DEAD {
+					health_text := fmt.ctprintf("Health = {:.1f}", enemy.health)
+					health_text_x := i32(enemy.position.x + ENEMY_WIDTH / 2) - rl.MeasureText(health_text, 18) / 2
+					speed_text := fmt.ctprintf("Speed = {:.1f}", enemy.speed)
+					speed_text_x := i32(enemy.position.x + ENEMY_WIDTH / 2) - rl.MeasureText(speed_text, 18) / 2
+					rl.DrawText(health_text, health_text_x, i32(enemy.position.y) - 42, 18, rl.RAYWHITE)
+					rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
+				}
+				continue
+			}
+			enemy_color := rl.Color{255, 0, 0, 100}
+			if enemy.hit_flash_timer > 0 {
+				enemy_color = rl.Color{255, 245, 180, 255}
+			}
+			enemy_dimensions := enemy_size(enemy)
+			if enemy.is_dummy && game.dummy_texture.id != 0 {
+				rl.DrawTexturePro(
+					game.dummy_texture,
+					rl.Rectangle{
+						DUMMY_SOURCE_X,
+						DUMMY_SOURCE_Y,
+						DUMMY_SOURCE_WIDTH,
+						DUMMY_SOURCE_HEIGHT,
+					},
+					rl.Rectangle{
+						enemy.position.x,
+						enemy.position.y,
+						enemy_dimensions.x,
+						enemy_dimensions.y,
+					},
+					rl.Vector2{},
+					0,
+					rl.WHITE if enemy.hit_flash_timer == 0 else enemy_color,
+				)
+			}
+			if enemy.is_dummy {
+				label_x :=
+					i32(enemy.position.x + enemy_dimensions.x / 2) -
+					rl.MeasureText("TRAINING DUMMY", 18) / 2
+				rl.DrawText("TRAINING DUMMY", label_x, i32(enemy.position.y) - 24, 18, rl.RAYWHITE)
+				continue
+			}
 		}
 
 		rl.EndMode2D()

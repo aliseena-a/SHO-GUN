@@ -16,13 +16,16 @@ odin run src
 
 Press **R** during gameplay or while paused to restart the level.
 Press **Q** during gameplay to switch between the shotgun and sword. With the sword selected, click left for a light slash, hold left for repeating group slashes, or click right for a regular slash. The armed player sheet supplies the sword's idle and swing animations; slash effects begin on the matching animation frames.
+Enemies briefly flash and get a small directional knockback when hit by either weapon.
+The level includes an indestructible training dummy rendered from the 2D Sword Combat VFX sprite sheet.
+Knight enemies use idle, patrol, chase, attack, hurt, and death states. They detect the player, chase into range, attack once per animation, and play a death animation before removal.
 All player, weapon, slash, and impact textures are loaded during startup before the first frame; the title screen shows whether they loaded successfully.
 
 ## Source Tour
 
 - `src/data.odin` defines player and weapon state, slash effects, and `Enemy`, `Projectile`, `Impact_Effect`, and `Platform` data.
-- `src/game_states.odin` updates movement, mouse aiming, armed sword animation and slash hit detection, projectile firing/collision, and shotgun recoil.
-- `src/render.odin` follows the player with the camera and draws the selected player spritesheet, slash animations, shotgun, projectiles, and terrain impact animations separately from update logic.
+- `src/game_states.odin` updates movement, player weapons, projectile collisions, and the enemy patrol/chase/attack/hurt/death state machine.
+- `src/render.odin` follows the player with the camera and draws player/enemy animation strips, slash animations, the shotgun, projectiles, and terrain impacts separately from update logic.
 - `src/main.odin` initializes the game and runs the update/render loop.
 - `docs/gdd.md` contains the locked project scope and cut line.
 

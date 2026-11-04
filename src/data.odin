@@ -22,9 +22,39 @@ Enemy :: struct {
 	base_speed: f32,
 	health:   f32,
 	max_health: f32,
+	is_dummy: bool,
+	state: Enemy_State,
+	previous_state: Enemy_State,
+	state_timer: f32,
+	attack_cooldown: f32,
+	jump_cooldown: f32,
+	animation_time: f32,
+	animation_frame: int,
+	attack_hit_applied: bool,
+	hit_flash_timer: f32,
+	knockback_velocity: rl.Vector2,
+	velocity_y: f32,
+	grounded: bool,
+	drop_through_platform_y: f32,
 	patrol_direction: f32,
 	left_bound:  f32,
 	right_bound: f32,
+}
+
+Enemy_State :: enum {
+	IDLE,
+	PATROL,
+	CHASE,
+	ATTACK,
+	HURT,
+	DEAD
+}
+
+Enemy_Animations :: struct {
+	idle: rl.Texture2D,
+	run: rl.Texture2D,
+	attack: rl.Texture2D,
+	death: rl.Texture2D,
 }
 
 Shotgun :: struct {
@@ -85,9 +115,11 @@ Game :: struct {
 	armed_player_texture: rl.Texture2D,
 	shotgun:   Shotgun,
 	weapon_mode: Weapon_Mode,
+	enemy_animations: Enemy_Animations,
 	light_slash_texture: rl.Texture2D,
 	regular_slash_texture: rl.Texture2D,
 	group_slash_texture: rl.Texture2D,
+	dummy_texture: rl.Texture2D,
 	slash_type: Slash_Type,
 	swing_direction: Swing_Direction,
 	sword_attack_active: bool,
