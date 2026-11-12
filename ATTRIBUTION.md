@@ -43,6 +43,7 @@ Model used: Github Copilot
 - Copilot was used to understand and impliment shotgun mechanics
 - Sprite Sheet assistance with animated impact frames
 - Syntax Errors Resolvements
+- Assistance with AI movement and behavior
 
 
 
