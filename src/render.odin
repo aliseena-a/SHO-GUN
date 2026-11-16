@@ -183,7 +183,7 @@ render_game :: proc(game: Game) {
 		// Draw the current sprite frame, flipping it when the player aims left.
 		if game.weapon_mode == .SWORD && game.armed_player_texture.id != 0 {
 			flip_horizontally := game.player.facing_left &&
-				!(game.sword_attack_active && game.swing_direction == .LEFT)
+				!(game.sword_attack_active && game.slash_type != .GROUP && game.swing_direction == .LEFT)
 			source_width := f32(ARMED_FRAME_WIDTH)
 			source_x := f32(game.player.animation_frame * ARMED_FRAME_WIDTH)
 			draw_origin_x := f32(ARMED_ORIGIN_X)

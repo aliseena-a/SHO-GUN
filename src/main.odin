@@ -76,8 +76,13 @@ main :: proc() {
 		game.enemy_animations.attack.id != 0 &&
 		game.enemy_animations.death.id != 0
 
+
 	// Each frame updates gameplay first, then draws the current state.
 	for !rl.WindowShouldClose() {
+		if rl.IsKeyPressed(.F11) {
+        	rl.ToggleFullscreen()
+    	}
+		
 		update_game(&game, rl.GetFrameTime())
 		render_game(game)
 	}
