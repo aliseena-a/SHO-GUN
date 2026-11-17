@@ -29,16 +29,38 @@ RECOIL_HORIZONTAL_DAMPING :: 5.0
 
 // Apply player input, recoil, gravity, platform landing, and screen limits.
 update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_right: bool) {
+	horizontal_delta := f32(0)
 	if move_left {
-		game.player.position.x -= game.player.speed * delta_time
+		horizontal_delta -= game.player.speed * delta_time
 	}
 	if move_right {
-		game.player.position.x += game.player.speed * delta_time
+		horizontal_delta += game.player.speed * delta_time
 	}
 
 	// Apply and gradually damp horizontal recoil while sword attacks animate.
-	game.player.position.x += game.player.velocity.x * delta_time
+	horizontal_delta += game.player.velocity.x * delta_time
+	game.player.position.x += horizontal_delta
 	game.player.velocity.x *= max(0, 1 - RECOIL_HORIZONTAL_DAMPING * delta_time)
+
+	// Walls block horizontal movement; platforms remain one-way surfaces.
+	for wall in game.walls {
+		player_right := game.player.position.x + f32(PLAYER_WIDTH)
+		player_bottom := game.player.position.y + f32(PLAYER_HEIGHT)
+		overlaps_wall :=
+			player_right > wall.position.x &&
+			game.player.position.x < wall.position.x + wall.size.x &&
+			player_bottom > wall.position.y &&
+			game.player.position.y < wall.position.y + wall.size.y
+		if overlaps_wall {
+			if horizontal_delta > 0 {
+				game.player.position.x = wall.position.x - f32(PLAYER_WIDTH)
+				game.player.velocity.x = 0
+			} else if horizontal_delta < 0 {
+				game.player.position.x = wall.position.x + wall.size.x
+				game.player.velocity.x = 0
+			}
+		}
+	}
 
 	if game.player.grounded && (rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP)) {
 		game.player.velocity.y = -JUMP_SPEED
@@ -54,6 +76,27 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 	game.player.velocity.y += GRAVITY * delta_time
 	game.player.position.y += game.player.velocity.y * delta_time
 	game.player.grounded = false
+
+	// Solid walls stop vertical movement from either direction.
+	for wall in game.walls {
+		player_right := game.player.position.x + f32(PLAYER_WIDTH)
+		player_bottom := game.player.position.y + f32(PLAYER_HEIGHT)
+		previous_bottom := previous_y + f32(PLAYER_HEIGHT)
+		overlaps_wall_x :=
+			player_right > wall.position.x &&
+			game.player.position.x < wall.position.x + wall.size.x
+		if overlaps_wall_x && game.player.velocity.y > 0 &&
+		   previous_bottom <= wall.position.y && player_bottom >= wall.position.y {
+			game.player.position.y = wall.position.y - f32(PLAYER_HEIGHT)
+			game.player.velocity.y = 0
+			game.player.grounded = true
+		} else if overlaps_wall_x && game.player.velocity.y < 0 &&
+		          previous_y >= wall.position.y + wall.size.y &&
+		          game.player.position.y <= wall.position.y + wall.size.y {
+			game.player.position.y = wall.position.y + wall.size.y
+			game.player.velocity.y = 0
+		}
+	}
 
 	// Land on platforms when falling through their top surface.
 	for platform in game.platforms {

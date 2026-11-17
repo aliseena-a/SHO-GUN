@@ -101,6 +101,23 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 					break
 				}
 			}
+			if !hit_platform {
+				for wall in game.walls {
+					wall_rect := rl.Rectangle{
+						wall.position.x,
+						wall.position.y,
+						wall.size.x,
+						wall.size.y,
+					}
+					if rl.CheckCollisionCircleRec(projectile.position, projectile.radius, wall_rect) {
+						append(&game.impacts, Impact_Effect{position = projectile.position})
+						trigger_screen_shake(game, 3)
+						remove_projectile = true
+						hit_platform = true
+						break
+					}
+				}
+			}
 
 			if hit_platform {
 				break

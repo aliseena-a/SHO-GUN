@@ -102,6 +102,19 @@ Platform :: struct {
 	size:     rl.Vector2,
 }
 
+// A solid, two-sided collision area painted with the LDtk wall value.
+Solid_Wall :: struct {
+	position: rl.Vector2,
+	size:     rl.Vector2,
+}
+
+// A 16x16 atlas tile and its source coordinates in the LDtk tileset.
+Level_Tile :: struct {
+	position: rl.Vector2,
+	source: rl.Vector2,
+	flip_flags: int,
+}
+
 Game_State :: enum {
 	TITLE,
 	TUTORIAL,
@@ -143,8 +156,16 @@ Game :: struct {
 	left_click_pending: bool,
 	group_slash_held: bool,
 	impact_texture: rl.Texture2D,
+	background_tileset: rl.Texture2D,
+	level_tileset: rl.Texture2D,
+	background_tiles: [dynamic]Level_Tile,
+	level_tiles: [dynamic]Level_Tile,
+	player_spawn: rl.Vector2,
+	dummy_spawn: rl.Vector2,
+	enemy_spawn_points: [dynamic]rl.Vector2,
 	projectiles: [dynamic]Projectile,
 	impacts:   [dynamic]Impact_Effect,
 	enemies:   [dynamic]Enemy,
+	walls: [dynamic]Solid_Wall,
 	platforms: [dynamic]Platform,
 }

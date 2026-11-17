@@ -13,7 +13,7 @@ trigger_screen_shake :: proc(game: ^Game, strength: f32) {
 
 // Restore the player, enemies, and projectiles to their starting level state.
 reset_level :: proc(game: ^Game) {
-	game.player.position = rl.Vector2{70, WINDOW_HEIGHT - 94}
+	game.player.position = game.player_spawn
 	game.player.health = 3
 	game.player.velocity = {}
 	game.player.grounded = false
@@ -40,36 +40,30 @@ reset_level :: proc(game: ^Game) {
 	clear(&game.impacts)
 	clear(&game.enemies)
 
+	for spawn_index in 0..<len(game.enemy_spawn_points) {
+		spawn := game.enemy_spawn_points[spawn_index]
+		speed := f32(65)
+		if spawn_index % 2 == 1 {
+			speed = 75
+		}
+		left_bound, right_bound := enemy_patrol_bounds(game^, spawn)
+		append(&game.enemies, Enemy{
+			position = spawn,
+			speed = speed,
+			base_speed = speed,
+			health = 6,
+			max_health = 6,
+			state = .PATROL,
+			grounded = true,
+			drop_through_platform_y = -1,
+			jump_reaction_timer = -1,
+			patrol_direction = 1,
+			left_bound = left_bound,
+			right_bound = right_bound,
+		})
+	}
 	append(&game.enemies, Enemy{
-		position = rl.Vector2{275, 355},
-		speed = 65,
-		base_speed = 65,
-		health = 6,
-		max_health = 6,
-		state = .PATROL,
-		grounded = true,
-		drop_through_platform_y = -1,
-		jump_reaction_timer = -1,
-		patrol_direction = 1,
-		left_bound = 215,
-		right_bound = 360,
-	})
-	append(&game.enemies, Enemy{
-		position = rl.Vector2{545, 280},
-		speed = 75,
-		base_speed = 75,
-		health = 6,
-		max_health = 6,
-		state = .PATROL,
-		grounded = true,
-		drop_through_platform_y = -1,
-		jump_reaction_timer = -1,
-		patrol_direction = 1,
-		left_bound = 495,
-		right_bound = 635,
-	})
-	append(&game.enemies, Enemy{
-		position = rl.Vector2{800, f32(WINDOW_HEIGHT - 52) - DUMMY_HEIGHT},
+		position = game.dummy_spawn,
 		health = 1,
 		max_health = 1,
 		is_dummy = true,

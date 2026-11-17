@@ -267,14 +267,56 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
-		enemy.position.x += (movement_x + enemy.knockback_velocity.x) * delta_time
+		horizontal_delta := (movement_x + enemy.knockback_velocity.x) * delta_time
+		enemy.position.x += horizontal_delta
 		enemy.knockback_velocity.x *= max(0, 1 - ENEMY_KNOCKBACK_DAMPING * delta_time)
+		for wall in game.walls {
+			enemy_right := enemy.position.x + ENEMY_WIDTH
+			enemy_bottom := enemy.position.y + ENEMY_HEIGHT
+			overlaps_wall :=
+				enemy_right > wall.position.x &&
+				enemy.position.x < wall.position.x + wall.size.x &&
+				enemy_bottom > wall.position.y &&
+				enemy.position.y < wall.position.y + wall.size.y
+			if overlaps_wall {
+				if horizontal_delta > 0 {
+					enemy.position.x = wall.position.x - ENEMY_WIDTH
+				} else if horizontal_delta < 0 {
+					enemy.position.x = wall.position.x + wall.size.x
+				}
+				if horizontal_delta != 0 {
+					enemy.knockback_velocity.x = 0
+					if enemy.state == .PATROL {
+						enemy.patrol_direction = -enemy.patrol_direction
+					}
+				}
+			}
+		}
 
 		// Apply gravity and land on platform tops, except while dropping through one.
 		previous_y := enemy.position.y
 		enemy.velocity_y += GRAVITY * delta_time
 		enemy.position.y += enemy.velocity_y * delta_time
 		enemy.grounded = false
+		for wall in game.walls {
+			enemy_right := enemy.position.x + ENEMY_WIDTH
+			enemy_bottom := enemy.position.y + ENEMY_HEIGHT
+			previous_bottom := previous_y + ENEMY_HEIGHT
+			overlaps_wall_x :=
+				enemy_right > wall.position.x &&
+				enemy.position.x < wall.position.x + wall.size.x
+			if overlaps_wall_x && enemy.velocity_y > 0 &&
+			   previous_bottom <= wall.position.y && enemy_bottom >= wall.position.y {
+				enemy.position.y = wall.position.y - ENEMY_HEIGHT
+				enemy.velocity_y = 0
+				enemy.grounded = true
+			} else if overlaps_wall_x && enemy.velocity_y < 0 &&
+			          previous_y >= wall.position.y + wall.size.y &&
+			          enemy.position.y <= wall.position.y + wall.size.y {
+				enemy.position.y = wall.position.y + wall.size.y
+				enemy.velocity_y = 0
+			}
+		}
 		for platform in game.platforms {
 			enemy_bottom := enemy.position.y + ENEMY_HEIGHT
 			previous_bottom := previous_y + ENEMY_HEIGHT

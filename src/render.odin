@@ -5,22 +5,31 @@ import rl "vendor:raylib"
 
 // Draw a line of text centered in the game window.
 draw_centered_text :: proc(text: cstring, y, font_size: i32, color: rl.Color) {
-	x := (WINDOW_WIDTH - rl.MeasureText(text, font_size)) / 2
-	rl.DrawText(text, x, y, font_size, color)
+	screen_width := rl.GetRenderWidth()
+	scale := screen_scale()
+	scaled_font_size := max(1, i32(f32(font_size) * scale))
+	x := (screen_width - rl.MeasureText(text, scaled_font_size)) / 2
+	rl.DrawText(text, x, i32(f32(y) * scale), scaled_font_size, color)
+}
+
+screen_scale :: proc() -> f32 {
+	scale_x := f32(rl.GetRenderWidth()) / f32(WINDOW_WIDTH)
+	scale_y := f32(rl.GetRenderHeight()) / f32(WINDOW_HEIGHT)
+	return min(scale_x, scale_y)
 }
 
 // Keep the player centered while adding the current screen shake.
 game_camera :: proc(game: Game) -> rl.Camera2D {
 	return rl.Camera2D{
 		offset = rl.Vector2{
-			f32(WINDOW_WIDTH) / 2 + game.camera_shake_offset.x,
-			f32(WINDOW_HEIGHT) / 2 + game.camera_shake_offset.y,
+			f32(rl.GetRenderWidth()) / 2 + game.camera_shake_offset.x,
+			f32(rl.GetRenderHeight()) / 2 + game.camera_shake_offset.y,
 		},
 		target = rl.Vector2{
 			game.player.position.x + f32(PLAYER_WIDTH) / 2,
 			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
 		},
-		zoom = 1.5,
+		zoom = 1.5 * screen_scale(),
 	}
 }
 
@@ -133,6 +142,30 @@ draw_enemy :: proc(game: Game, enemy: Enemy) {
 	)
 }
 
+draw_level_tiles :: proc(texture: rl.Texture2D, tiles: [dynamic]Level_Tile) {
+	if texture.id == 0 {
+		return
+	}
+	for tile in tiles {
+		source_width := f32(16)
+		source_height := f32(16)
+		if tile.flip_flags & 1 != 0 {
+			source_width = -source_width
+		}
+		if tile.flip_flags & 2 != 0 {
+			source_height = -source_height
+		}
+		rl.DrawTexturePro(
+			texture,
+			rl.Rectangle{tile.source.x, tile.source.y, source_width, source_height},
+			rl.Rectangle{tile.position.x, tile.position.y, 16, 16},
+			rl.Vector2{},
+			0,
+			rl.WHITE,
+		)
+	}
+}
+
 // Draw the current screen, including the world when gameplay is active.
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
@@ -165,17 +198,24 @@ render_game :: proc(game: Game) {
 		// Follow the player and apply shake to the game world.
 		rl.BeginMode2D(game_camera(game))
 
-		// Draw platforms
-		for platform in game.platforms {
-			rl.DrawRectangleRec(
-				rl.Rectangle{
-					platform.position.x,
-					platform.position.y,
-					platform.size.x,
-					platform.size.y,
-				},
-				rl.Color{100, 106, 122, 255},
-			)
+		// Draw backgrounds first so the main level tiles stay in front.
+		draw_level_tiles(game.background_tileset, game.background_tiles)
+
+		// Draw LDtk foreground tiles, falling back to collision rectangles if its art failed to load.
+		if game.level_tileset.id != 0 {
+			draw_level_tiles(game.level_tileset, game.level_tiles)
+		} else {
+			for platform in game.platforms {
+				rl.DrawRectangleRec(
+					rl.Rectangle{
+						platform.position.x,
+						platform.position.y,
+						platform.size.x,
+						platform.size.y,
+					},
+					rl.Color{100, 106, 122, 255},
+				)
+			}
 		}
 
 		draw_slash_effect(game)

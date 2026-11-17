@@ -18,19 +18,20 @@ main :: proc() {
 		impacts = make([dynamic]Impact_Effect),
 		enemies   = make([dynamic]Enemy),
 		platforms = make([dynamic]Platform),
+		background_tiles = make([dynamic]Level_Tile),
+		level_tiles = make([dynamic]Level_Tile),
+		enemy_spawn_points = make([dynamic]rl.Vector2),
+		walls = make([dynamic]Solid_Wall),
 	}
 
 	defer delete(game.projectiles)
 	defer delete(game.impacts)
 	defer delete(game.enemies)
 	defer delete(game.platforms)
-
-	// Define the platforms used by both player and enemy collision.
-	append(&game.platforms, Platform{position = rl.Vector2{0, WINDOW_HEIGHT - 52}, size = rl.Vector2{WINDOW_WIDTH, 52}})
-	append(&game.platforms, Platform{position = rl.Vector2{210, 385}, size = rl.Vector2{180, 18}})
-	append(&game.platforms, Platform{position = rl.Vector2{490, 310}, size = rl.Vector2{180, 18}})
-	append(&game.platforms, Platform{position = rl.Vector2{735, 395}, size = rl.Vector2{160, 18}})
-	reset_level(&game)
+	defer delete(game.walls)
+	defer delete(game.background_tiles)
+	defer delete(game.level_tiles)
+	defer delete(game.enemy_spawn_points)
 
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "SHO-GUN")
 	defer rl.CloseWindow()
@@ -61,6 +62,14 @@ main :: proc() {
 	defer rl.UnloadTexture(game.enemy_animations.attack)
 	game.enemy_animations.death = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightDeath_strip.png")
 	defer rl.UnloadTexture(game.enemy_animations.death)
+	game.background_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/props1.png")
+	defer rl.UnloadTexture(game.background_tileset)
+	game.level_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/mainlev_build.png")
+	defer rl.UnloadTexture(game.level_tileset)
+	if !load_ldtk_level(&game, "../assets/levels/world.ldtk") {
+		panic("Could not initialize the LDtk level")
+	}
+	reset_level(&game)
 
 	game.assets_loaded =
 		game.player_texture.id != 0 &&
@@ -74,7 +83,9 @@ main :: proc() {
 		game.enemy_animations.idle.id != 0 &&
 		game.enemy_animations.run.id != 0 &&
 		game.enemy_animations.attack.id != 0 &&
-		game.enemy_animations.death.id != 0
+		game.enemy_animations.death.id != 0 &&
+		game.background_tileset.id != 0 &&
+		game.level_tileset.id != 0
 
 
 	// Each frame updates gameplay first, then draws the current state.
@@ -82,7 +93,7 @@ main :: proc() {
 		if rl.IsKeyPressed(.F11) {
         	rl.ToggleFullscreen()
     	}
-		
+
 		update_game(&game, rl.GetFrameTime())
 		render_game(game)
 	}

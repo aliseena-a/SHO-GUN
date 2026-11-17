@@ -22,6 +22,7 @@ All third-party assets, code, and tools used in this project that were not creat
 | Effect and FX Pixel Part 12 | https://bdragon1727.itch.io/effect-and-fx-pixel-part-12 | bdragon1727 | ** | 
 | 2d Sword Combat FX | https://particleforgevfx.itch.io/2d-sword-combat-vfx-particle-prefabs | ParticleForgeVfx | ** | 
 | Sword Slash | https://spikerman.itch.io/sword-slashes | SpikerMan  | ** | 
+| Pixel Fantasy Caves | https://szadiart.itch.io/pixel-fantasy-caves | Szadi art | ** |
 
 
 ## Audio 
