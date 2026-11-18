@@ -101,6 +101,7 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 					break
 				}
 			}
+
 			if !hit_platform {
 				for wall in game.walls {
 					wall_rect := rl.Rectangle{
@@ -176,6 +177,96 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 		game.impacts[impact_index].elapsed += delta_time
 		if game.impacts[impact_index].elapsed >= IMPACT_LIFETIME {
 			ordered_remove(&game.impacts, impact_index)
+		}
+	}
+}
+
+// Guide each orb for one second, then let its current velocity carry it straight.
+steer_sorcerer_orb :: proc(orb: ^Sorcerer_Orb, target: rl.Vector2, delta_time: f32) {
+	if orb.homing_time <= 0 {
+		return
+	}
+	direction := rl.Vector2{target.x - orb.position.x, target.y - orb.position.y}
+	direction_length := math.sqrt(direction.x * direction.x + direction.y * direction.y)
+	if direction_length > 0 {
+		orb.velocity = rl.Vector2{
+			direction.x / direction_length * orb.speed,
+			direction.y / direction_length * orb.speed,
+		}
+	}
+	orb.homing_time = max(0, orb.homing_time - delta_time)
+}
+
+update_sorcerer_orbs :: proc(game: ^Game, delta_time: f32) {
+	player_rect := rl.Rectangle{
+		game.player.position.x,
+		game.player.position.y,
+		f32(PLAYER_WIDTH),
+		f32(PLAYER_HEIGHT),
+	}
+	player_center := rl.Vector2{
+		game.player.position.x + f32(PLAYER_WIDTH) / 2,
+		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+	}
+
+	for orb_index := len(game.sorcerer_orbs) - 1; orb_index >= 0; orb_index -= 1 {
+		orb := &game.sorcerer_orbs[orb_index]
+		orb.lifetime -= delta_time
+		orb.animation_time += delta_time
+		if orb.lifetime <= 0 {
+			ordered_remove(&game.sorcerer_orbs, orb_index)
+			continue
+		}
+
+		movement_distance := orb.speed * delta_time
+		step_count := max(1, int(math.ceil(movement_distance / max(1, orb.radius))))
+		step_delta := delta_time / f32(step_count)
+		remove_orb := false
+		for step_index in 0..<step_count {
+			steer_sorcerer_orb(orb, player_center, step_delta)
+
+			orb.position.x += orb.velocity.x * step_delta
+			orb.position.y += orb.velocity.y * step_delta
+
+			orb_rect := rl.Rectangle{
+				orb.position.x - orb.radius,
+				orb.position.y - orb.radius,
+				orb.radius * 2,
+				orb.radius * 2,
+			}
+			if rl.CheckCollisionRecs(orb_rect, player_rect) {
+				if game.player.damage_cooldown <= 0 {
+					game.player.health = max(0, game.player.health - SORCERER_ORB_DAMAGE)
+					game.player.damage_cooldown = 0.6
+					trigger_screen_shake(game, 4)
+				}
+				remove_orb = true
+				break
+			}
+
+			for wall in game.walls {
+				wall_rect := rl.Rectangle{
+					wall.position.x,
+					wall.position.y,
+					wall.size.x,
+					wall.size.y,
+				}
+				if rl.CheckCollisionCircleRec(orb.position, orb.radius, wall_rect) {
+					remove_orb = true
+					break
+				}
+			}
+			if remove_orb {
+				break
+			}
+			if orb.position.x < 0 || orb.position.x > game.level_size.x ||
+			   orb.position.y < 0 || orb.position.y > game.level_size.y {
+				remove_orb = true
+				break
+			}
+		}
+		if remove_orb {
+			ordered_remove(&game.sorcerer_orbs, orb_index)
 		}
 	}
 }

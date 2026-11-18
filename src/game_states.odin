@@ -37,6 +37,7 @@ reset_level :: proc(game: ^Game) {
 	game.shake_strength = 0
 	game.camera_shake_offset = {}
 	clear(&game.projectiles)
+	clear(&game.sorcerer_orbs)
 	clear(&game.impacts)
 	clear(&game.enemies)
 
@@ -60,6 +61,19 @@ reset_level :: proc(game: ^Game) {
 			patrol_direction = 1,
 			left_bound = left_bound,
 			right_bound = right_bound,
+		})
+	}
+	for spawn in game.sorcerer_spawn_points {
+		append(&game.enemies, Enemy{
+			position = spawn,
+			health = 6,
+			max_health = 6,
+			is_sorcerer = true,
+			state = .IDLE,
+			attack_cooldown = SORCERER_STARTUP_DELAY,
+			patrol_direction = 1,
+			left_bound = spawn.x,
+			right_bound = spawn.x,
 		})
 	}
 	append(&game.enemies, Enemy{
@@ -234,6 +248,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		update_enemies(game, delta_time)
 
 		update_projectiles(game, delta_time)
+		update_sorcerer_orbs(game, delta_time)
 
 	case .PAUSED:
 		if rl.IsKeyPressed(.R) {

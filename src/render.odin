@@ -18,18 +18,45 @@ screen_scale :: proc() -> f32 {
 	return min(scale_x, scale_y)
 }
 
+clamp_camera_axis :: proc(target, world_size, half_view, shake_offset, zoom: f32) -> f32 {
+	if world_size <= half_view * 2 {
+		return world_size / 2
+	}
+	min_target := half_view + shake_offset / zoom
+	max_target := world_size - half_view + shake_offset / zoom
+	return max(min_target, min(target, max_target))
+}
+
 // Keep the player centered while adding the current screen shake.
 game_camera :: proc(game: Game) -> rl.Camera2D {
+	zoom := 1.5 * screen_scale()
+	half_view_width := f32(rl.GetRenderWidth()) / (2 * zoom)
+	half_view_height := f32(rl.GetRenderHeight()) / (2 * zoom)
+	target := rl.Vector2{
+		game.player.position.x + f32(PLAYER_WIDTH) / 2,
+		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+	}
+	target.x = clamp_camera_axis(
+		target.x,
+		game.level_size.x,
+		half_view_width,
+		game.camera_shake_offset.x,
+		zoom,
+	)
+	target.y = clamp_camera_axis(
+		target.y,
+		game.level_size.y,
+		half_view_height,
+		game.camera_shake_offset.y,
+		zoom,
+	)
 	return rl.Camera2D{
 		offset = rl.Vector2{
 			f32(rl.GetRenderWidth()) / 2 + game.camera_shake_offset.x,
 			f32(rl.GetRenderHeight()) / 2 + game.camera_shake_offset.y,
 		},
-		target = rl.Vector2{
-			game.player.position.x + f32(PLAYER_WIDTH) / 2,
-			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
-		},
-		zoom = 1.5 * screen_scale(),
+		target = target,
+		zoom = zoom,
 	}
 }
 
@@ -68,10 +95,54 @@ draw_slash_effect :: proc(game: Game) {
 	)
 }
 
-// Each noBKG strip has its own horizontal frame width but a shared 64px height.
-// Choose the strip from the enemy state and align the sprite to its feet.
+// Draw a cast frame from the 200px sorcerer strip, aligned by its feet.
+draw_sorcerer :: proc(game: Game, enemy: Enemy) {
+	frame := 0
+	if enemy.state == .ATTACK {
+		frame = enemy.animation_frame
+	} else if enemy.state == .DEAD {
+		frame = SORCERER_FRAME_COUNT - 1
+	}
+	source_width := f32(SORCERER_FRAME_WIDTH)
+	source_x := f32(frame * SORCERER_FRAME_WIDTH)
+	if enemy.patrol_direction < 0 {
+		source_width = -source_width
+	}
+	render_size := f32(SORCERER_FRAME_WIDTH) * SORCERER_RENDER_SCALE
+	foot_y := enemy.position.y + SORCERER_HEIGHT
+	tint := rl.WHITE
+	if enemy.hit_flash_timer > 0 {
+		tint = rl.Color{255, 205, 160, 255}
+	}
+	rl.DrawTexturePro(
+		game.sorcerer_texture,
+		rl.Rectangle{source_x, 0, source_width, f32(SORCERER_FRAME_HEIGHT)},
+		rl.Rectangle{
+			enemy.position.x + SORCERER_WIDTH / 2 - render_size / 2,
+			foot_y - 184 * SORCERER_RENDER_SCALE,
+			render_size,
+			render_size,
+		},
+		rl.Vector2{},
+		0,
+		tint,
+	)
+}
+
+// Choose the Knight strip and align the sprite to its feet.
 draw_enemy :: proc(game: Game, enemy: Enemy) {
 	if enemy.is_dummy {
+		return
+	}
+	if enemy.is_sorcerer {
+		if game.sorcerer_texture.id != 0 {
+			draw_sorcerer(game, enemy)
+		} else {
+			rl.DrawRectangleRec(
+				rl.Rectangle{enemy.position.x, enemy.position.y, SORCERER_WIDTH, SORCERER_HEIGHT},
+				rl.PURPLE,
+			)
+		}
 		return
 	}
 
@@ -198,6 +269,17 @@ render_game :: proc(game: Game) {
 		// Follow the player and apply shake to the game world.
 		rl.BeginMode2D(game_camera(game))
 
+		if game.level_background_texture.id != 0 {
+			rl.DrawTexturePro(
+				game.level_background_texture,
+				game.level_background.source,
+				game.level_background.destination,
+				rl.Vector2{},
+				0,
+				rl.WHITE,
+			)
+		}
+
 		// Draw backgrounds first so the main level tiles stay in front.
 		draw_level_tiles(game.background_tileset, game.background_tiles)
 
@@ -311,6 +393,29 @@ render_game :: proc(game: Game) {
 				rl.WHITE,
 			)
 		}
+		for orb in game.sorcerer_orbs {
+			if game.sorcerer_orb_texture.id != 0 {
+				frame := min(
+					int(orb.animation_time * SORCERER_ORB_ANIMATION_FPS),
+					SORCERER_ORB_FRAME_COUNT - 1,
+				)
+				rl.DrawTexturePro(
+					game.sorcerer_orb_texture,
+					rl.Rectangle{f32(frame * 16), 16, 16, 16},
+					rl.Rectangle{
+						orb.position.x - orb.radius,
+						orb.position.y - orb.radius,
+						orb.radius * 2,
+						orb.radius * 2,
+					},
+					rl.Vector2{},
+					0,
+					rl.WHITE,
+				)
+			} else {
+				rl.DrawCircleV(orb.position, orb.radius, rl.ORANGE)
+			}
+		}
 		// Draw active projectiles.
 		for projectile in game.projectiles {
 			rl.DrawCircleV(projectile.position, projectile.radius, rl.ORANGE)
@@ -347,11 +452,18 @@ render_game :: proc(game: Game) {
 				draw_enemy(game, enemy)
 				if enemy.state != .DEAD {
 					health_text := fmt.ctprintf("Health = {:.1f}", enemy.health)
-					health_text_x := i32(enemy.position.x + ENEMY_WIDTH / 2) - rl.MeasureText(health_text, 18) / 2
-					speed_text := fmt.ctprintf("Speed = {:.1f}", enemy.speed)
-					speed_text_x := i32(enemy.position.x + ENEMY_WIDTH / 2) - rl.MeasureText(speed_text, 18) / 2
+					enemy_dimensions := enemy_size(enemy)
+					health_text_x :=
+						i32(enemy.position.x + enemy_dimensions.x / 2) -
+						rl.MeasureText(health_text, 18) / 2
 					rl.DrawText(health_text, health_text_x, i32(enemy.position.y) - 42, 18, rl.RAYWHITE)
-					rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
+					if !enemy.is_sorcerer {
+						speed_text := fmt.ctprintf("Speed = {:.1f}", enemy.speed)
+						speed_text_x :=
+							i32(enemy.position.x + enemy_dimensions.x / 2) -
+							rl.MeasureText(speed_text, 18) / 2
+						rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
+					}
 				}
 				continue
 			}

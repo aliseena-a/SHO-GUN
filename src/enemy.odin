@@ -3,17 +3,12 @@ package sho_gun
 import math "core:math"
 import rl "vendor:raylib"
 
+// REGULAR ENEMY CONSTANTS (Enemy1)
 ENEMY_HIT_FLASH_DURATION :: 0.12
-ENEMY_KNOCKBACK_SPEED :: 85.0
+ENEMY_KNOCKBACK_SPEED :: 85.0 
 ENEMY_KNOCKBACK_DAMPING :: 8.0
 ENEMY_WIDTH :: 26.0
 ENEMY_HEIGHT :: 30.0
-DUMMY_WIDTH :: 30.0
-DUMMY_HEIGHT :: 40.0
-DUMMY_SOURCE_X :: 86.0
-DUMMY_SOURCE_Y :: 84.0
-DUMMY_SOURCE_WIDTH :: 297.0
-DUMMY_SOURCE_HEIGHT :: 475.0
 ENEMY_AGGRO_RANGE :: 220.0 
 ENEMY_AGGRO_VERTICAL_RANGE :: 140.0
 ENEMY_LEASH_RANGE :: 600.0
@@ -44,6 +39,37 @@ ENEMY_ATTACK_FPS :: 24.0
 ENEMY_DEATH_FPS :: 18.0
 ENEMY_RENDER_SCALE :: 1.25
 
+// PRACTICE DUMMY  CONSTANTS ( TEMPORARY ENEMY)
+DUMMY_WIDTH :: 30.0
+DUMMY_HEIGHT :: 40.0
+DUMMY_SOURCE_X :: 86.0
+DUMMY_SOURCE_Y :: 84.0
+DUMMY_SOURCE_WIDTH :: 297.0
+DUMMY_SOURCE_HEIGHT :: 475.0
+
+// SORCERER CONSTANTS (Enemy2)
+SORCERER_WIDTH :: 32.0
+SORCERER_HEIGHT :: 40.0
+SORCERER_FRAME_WIDTH :: 200
+SORCERER_FRAME_HEIGHT :: 200
+SORCERER_FRAME_COUNT :: 10
+SORCERER_ANIMATION_FPS :: 10.0
+SORCERER_RENDER_SCALE :: 0.5
+SORCERER_DETECTION_RANGE :: 300.0
+SORCERER_DETECTION_VERTICAL_RANGE :: 300.0
+SORCERER_STARTUP_DELAY :: 1.0
+SORCERER_ATTACK_COOLDOWN :: 2.0
+SORCERER_CAST_FRAME :: 6
+SORCERER_HURT_DURATION :: 0.2
+SORCERER_DEATH_DURATION :: 0.6
+SORCERER_ORB_SPEED :: 190.0
+SORCERER_ORB_RADIUS :: 7.0
+SORCERER_ORB_HOMING_DURATION :: 1.0
+SORCERER_ORB_LIFETIME :: 6.0
+SORCERER_ORB_DAMAGE :: 1
+SORCERER_ORB_FRAME_COUNT :: 5
+SORCERER_ORB_ANIMATION_FPS :: 12.0
+
 // Adjust movement speed to match the enemy's remaining health.
 update_enemy_speed :: proc(enemy: ^Enemy) {
 	enemy.speed = enemy.base_speed * enemy.health / enemy.max_health
@@ -53,6 +79,9 @@ update_enemy_speed :: proc(enemy: ^Enemy) {
 enemy_size :: proc(enemy: Enemy) -> rl.Vector2 {
 	if enemy.is_dummy {
 		return rl.Vector2{DUMMY_WIDTH, DUMMY_HEIGHT}
+	}
+	if enemy.is_sorcerer {
+		return rl.Vector2{SORCERER_WIDTH, SORCERER_HEIGHT}
 	}
 	return rl.Vector2{ENEMY_WIDTH, ENEMY_HEIGHT}
 }
@@ -77,7 +106,7 @@ enemy_animation_duration :: proc(state: Enemy_State) -> f32 {
 // Apply hit flash, knockback, damage, and hurt/death state changes.
 damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 	enemy.hit_flash_timer = ENEMY_HIT_FLASH_DURATION
-	if math.abs(hit_direction_x) > 0.1 {
+	if !enemy.is_sorcerer && math.abs(hit_direction_x) > 0.1 {
 		enemy.knockback_velocity.x = (1 if hit_direction_x > 0 else -1) * ENEMY_KNOCKBACK_SPEED
 	}
 	if enemy.is_dummy || enemy.state == .DEAD {
@@ -100,6 +129,92 @@ damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 	update_enemy_speed(enemy)
 }
 
+// Release an orb from the sorcerer and save the initial aim direction.
+spawn_sorcerer_orb :: proc(game: ^Game, enemy: Enemy) {
+	player_center := rl.Vector2{
+		game.player.position.x + f32(PLAYER_WIDTH) / 2,
+		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+	}
+	orb_position := rl.Vector2{
+		enemy.position.x + SORCERER_WIDTH / 2,
+		enemy.position.y + SORCERER_HEIGHT / 2,
+	}
+	direction := rl.Vector2{player_center.x - orb_position.x, player_center.y - orb_position.y}
+	length := math.sqrt(direction.x * direction.x + direction.y * direction.y)
+	if length > 0 {
+		direction.x /= length
+		direction.y /= length
+	} else {
+		direction.x = 1 if enemy.patrol_direction >= 0 else -1
+	}
+	append(&game.sorcerer_orbs, Sorcerer_Orb{
+		position = orb_position,
+		velocity = rl.Vector2{direction.x * SORCERER_ORB_SPEED, direction.y * SORCERER_ORB_SPEED},
+		speed = SORCERER_ORB_SPEED,
+		radius = SORCERER_ORB_RADIUS,
+		homing_time = SORCERER_ORB_HOMING_DURATION,
+		lifetime = SORCERER_ORB_LIFETIME,
+	})
+}
+
+// Update the sorcerer cast without applying movement or gravity.
+update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool {
+	if enemy.state == .DEAD {
+		enemy.state_timer += delta_time
+		enemy.animation_frame = SORCERER_FRAME_COUNT - 1
+		return enemy.state_timer >= SORCERER_DEATH_DURATION
+	}
+	if enemy.state == .HURT {
+		enemy.state_timer += delta_time
+		enemy.animation_frame = 0
+		if enemy.state_timer >= SORCERER_HURT_DURATION {
+			enemy.state = .IDLE
+			enemy.state_timer = 0
+		}
+		return false
+	}
+
+	player_center := rl.Vector2{
+		game.player.position.x + f32(PLAYER_WIDTH) / 2,
+		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+	}
+	enemy_center := rl.Vector2{
+		enemy.position.x + SORCERER_WIDTH / 2,
+		enemy.position.y + SORCERER_HEIGHT / 2,
+	}
+	to_player := rl.Vector2{player_center.x - enemy_center.x, player_center.y - enemy_center.y}
+	enemy.patrol_direction = 1 if to_player.x >= 0 else -1
+	in_range :=
+		math.abs(to_player.x) <= SORCERER_DETECTION_RANGE &&
+		math.abs(to_player.y) <= SORCERER_DETECTION_VERTICAL_RANGE
+
+	if enemy.state == .ATTACK {
+		enemy.state_timer += delta_time
+		enemy.animation_frame = min(
+			int(enemy.state_timer * SORCERER_ANIMATION_FPS),
+			SORCERER_FRAME_COUNT - 1,
+		)
+		if !enemy.attack_hit_applied && enemy.animation_frame >= SORCERER_CAST_FRAME {
+			spawn_sorcerer_orb(game, enemy^)
+			enemy.attack_hit_applied = true
+		}
+		if enemy.state_timer >= f32(SORCERER_FRAME_COUNT) / SORCERER_ANIMATION_FPS {
+			enemy.state = .IDLE
+			enemy.state_timer = 0
+			enemy.attack_cooldown = SORCERER_ATTACK_COOLDOWN
+			enemy.animation_frame = 0
+		}
+	} else {
+		enemy.animation_frame = 0
+		if in_range && enemy.attack_cooldown <= 0 {
+			enemy.state = .ATTACK
+			enemy.state_timer = 0
+			enemy.attack_hit_applied = false
+		}
+	}
+	return false
+}
+
 // Run enemy AI, physics, platform collision, and animation updates.
 // Main flow: patrol -> chase -> attack; hurt interrupts, and dead enemies are removed.
 update_enemies :: proc(game: ^Game, delta_time: f32) {
@@ -119,6 +234,12 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			enemy.position.x += enemy.knockback_velocity.x * delta_time
 			enemy.knockback_velocity.x *= max(0, 1 - ENEMY_KNOCKBACK_DAMPING * delta_time)
 			enemy.position.x = clamp(enemy.position.x, enemy.left_bound, enemy.right_bound)
+			continue
+		}
+		if enemy.is_sorcerer {
+			if update_sorcerer_enemy(game, enemy, delta_time) {
+				ordered_remove(&game.enemies, enemy_index)
+			}
 			continue
 		}
 

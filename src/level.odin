@@ -25,12 +25,69 @@ ldtk_int :: proc(value: json.Value) -> (int, bool) {
 	return 0, false
 }
 
+ldtk_float :: proc(value: json.Value) -> (f32, bool) {
+	#partial switch number in value {
+	case json.Integer:
+		return f32(number), true
+	case json.Float:
+		return f32(number), true
+	}
+	return 0, false
+}
+
 ldtk_int_field :: proc(value: json.Value, key: string) -> (int, bool) {
 	field, found := ldtk_get(value, key)
 	if !found {
 		return 0, false
 	}
 	return ldtk_int(field)
+}
+
+ldtk_float_pair_field :: proc(value: json.Value, key: string) -> (f32, f32, bool) {
+	field, found := ldtk_get(value, key)
+	if !found {
+		return 0, 0, false
+	}
+	pair, ok := field.(json.Array)
+	if !ok || len(pair) < 2 {
+		return 0, 0, false
+	}
+	x, x_ok := ldtk_float(pair[0])
+	y, y_ok := ldtk_float(pair[1])
+	return x, y, x_ok && y_ok
+}
+
+ldtk_background_transform :: proc(level: json.Value) -> (Level_Background, bool) {
+	bg_position, found := ldtk_get(level, "__bgPos")
+	if !found {
+		return {}, false
+	}
+	top_x, top_y, top_ok := ldtk_float_pair_field(bg_position, "topLeftPx")
+	scale_x, scale_y, scale_ok := ldtk_float_pair_field(bg_position, "scale")
+	crop_value, crop_found := ldtk_get(bg_position, "cropRect")
+	if !top_ok || !scale_ok || !crop_found {
+		return {}, false
+	}
+	crop, crop_ok := crop_value.(json.Array)
+	if !crop_ok || len(crop) < 4 {
+		return {}, false
+	}
+	source_x, source_x_ok := ldtk_float(crop[0])
+	source_y, source_y_ok := ldtk_float(crop[1])
+	source_width, source_width_ok := ldtk_float(crop[2])
+	source_height, source_height_ok := ldtk_float(crop[3])
+	if !source_x_ok || !source_y_ok || !source_width_ok || !source_height_ok {
+		return {}, false
+	}
+	return Level_Background{
+		source = rl.Rectangle{source_x, source_y, source_width, source_height},
+		destination = rl.Rectangle{
+			top_x,
+			top_y,
+			source_width * scale_x,
+			source_height * scale_y,
+		},
+	}, true
 }
 
 ldtk_string_field :: proc(value: json.Value, key: string) -> (string, bool) {
@@ -157,6 +214,12 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 	if !width_ok || !height_ok {
 		return ldtk_load_error("level is missing its pixel dimensions")
 	}
+	game.level_size = rl.Vector2{f32(level_width), f32(level_height)}
+	background, background_ok := ldtk_background_transform(level)
+	if !background_ok {
+		return ldtk_load_error("level is missing valid background image placement metadata")
+	}
+	game.level_background = background
 
 	layers_value, layers_found := ldtk_get(level, "layerInstances")
 	if !layers_found {
@@ -177,6 +240,7 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 	clear(&game.background_tiles)
 	clear(&game.level_tiles)
 	clear(&game.enemy_spawn_points)
+	clear(&game.sorcerer_spawn_points)
 	game.player_spawn = {}
 	game.dummy_spawn = {}
 	player_spawn_found := false
@@ -279,6 +343,8 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 					player_spawn_found = true
 				case "Enemy1":
 					append(&game.enemy_spawn_points, rl.Vector2{position.x, position.y - ENEMY_HEIGHT})
+				case "Enemy2":
+					append(&game.sorcerer_spawn_points, rl.Vector2{position.x, position.y - SORCERER_HEIGHT})
 				case "Dummy":
 					game.dummy_spawn = rl.Vector2{position.x, position.y - DUMMY_HEIGHT}
 					dummy_spawn_found = true

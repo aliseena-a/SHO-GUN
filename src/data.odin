@@ -25,6 +25,7 @@ Enemy :: struct {
 	health:   f32,
 	max_health: f32,
 	is_dummy: bool,
+	is_sorcerer: bool,
 	state: Enemy_State,
 	previous_state: Enemy_State,
 	state_timer: f32,
@@ -92,6 +93,16 @@ Projectile :: struct {
 	radius:    f32,
 }
 
+Sorcerer_Orb :: struct {
+	position: rl.Vector2,
+	velocity: rl.Vector2,
+	speed: f32,
+	radius: f32,
+	homing_time: f32,
+	lifetime: f32,
+	animation_time: f32,
+}
+
 Impact_Effect :: struct {
 	position: rl.Vector2,
 	elapsed:  f32,
@@ -115,6 +126,11 @@ Level_Tile :: struct {
 	flip_flags: int,
 }
 
+Level_Background :: struct {
+	source: rl.Rectangle,
+	destination: rl.Rectangle,
+}
+
 Game_State :: enum {
 	TITLE,
 	TUTORIAL,
@@ -136,6 +152,8 @@ Game :: struct {
 	shotgun:   Shotgun,
 	weapon_mode: Weapon_Mode,
 	enemy_animations: Enemy_Animations,
+	sorcerer_texture: rl.Texture2D,
+	sorcerer_orb_texture: rl.Texture2D,
 	light_slash_texture: rl.Texture2D,
 	regular_slash_texture: rl.Texture2D,
 	group_slash_texture: rl.Texture2D,
@@ -156,6 +174,9 @@ Game :: struct {
 	left_click_pending: bool,
 	group_slash_held: bool,
 	impact_texture: rl.Texture2D,
+	level_background_texture: rl.Texture2D,
+	level_background: Level_Background,
+	level_size: rl.Vector2,
 	background_tileset: rl.Texture2D,
 	level_tileset: rl.Texture2D,
 	background_tiles: [dynamic]Level_Tile,
@@ -163,7 +184,9 @@ Game :: struct {
 	player_spawn: rl.Vector2,
 	dummy_spawn: rl.Vector2,
 	enemy_spawn_points: [dynamic]rl.Vector2,
+	sorcerer_spawn_points: [dynamic]rl.Vector2,
 	projectiles: [dynamic]Projectile,
+	sorcerer_orbs: [dynamic]Sorcerer_Orb,
 	impacts:   [dynamic]Impact_Effect,
 	enemies:   [dynamic]Enemy,
 	walls: [dynamic]Solid_Wall,

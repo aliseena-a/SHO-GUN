@@ -15,12 +15,14 @@ main :: proc() {
 			health   = 3,
 		},
 		projectiles = make([dynamic]Projectile),
+		sorcerer_orbs = make([dynamic]Sorcerer_Orb),
 		impacts = make([dynamic]Impact_Effect),
 		enemies   = make([dynamic]Enemy),
 		platforms = make([dynamic]Platform),
 		background_tiles = make([dynamic]Level_Tile),
 		level_tiles = make([dynamic]Level_Tile),
 		enemy_spawn_points = make([dynamic]rl.Vector2),
+		sorcerer_spawn_points = make([dynamic]rl.Vector2),
 		walls = make([dynamic]Solid_Wall),
 	}
 
@@ -32,6 +34,8 @@ main :: proc() {
 	defer delete(game.background_tiles)
 	defer delete(game.level_tiles)
 	defer delete(game.enemy_spawn_points)
+	defer delete(game.sorcerer_spawn_points)
+	defer delete(game.sorcerer_orbs)
 
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "SHO-GUN")
 	defer rl.CloseWindow()
@@ -62,6 +66,12 @@ main :: proc() {
 	defer rl.UnloadTexture(game.enemy_animations.attack)
 	game.enemy_animations.death = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightDeath_strip.png")
 	defer rl.UnloadTexture(game.enemy_animations.death)
+	game.sorcerer_texture = rl.LoadTexture("../assets/art/sorcerer_villain/sorcerer_villain_transparent.png")
+	defer rl.UnloadTexture(game.sorcerer_texture)
+	game.sorcerer_orb_texture = rl.LoadTexture("../assets/art/Fire Pixel Bullet 16x16/All_Fire_Bullet_Pixel_16x16_01.png")
+	defer rl.UnloadTexture(game.sorcerer_orb_texture)
+	game.level_background_texture = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/background3.png")
+	defer rl.UnloadTexture(game.level_background_texture)
 	game.background_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/props1.png")
 	defer rl.UnloadTexture(game.background_tileset)
 	game.level_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/mainlev_build.png")
@@ -84,6 +94,9 @@ main :: proc() {
 		game.enemy_animations.run.id != 0 &&
 		game.enemy_animations.attack.id != 0 &&
 		game.enemy_animations.death.id != 0 &&
+		game.sorcerer_texture.id != 0 &&
+		game.sorcerer_orb_texture.id != 0 &&
+		game.level_background_texture.id != 0 &&
 		game.background_tileset.id != 0 &&
 		game.level_tileset.id != 0
 
