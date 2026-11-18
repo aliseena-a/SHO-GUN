@@ -42,16 +42,16 @@ test_load_ldtk_world :: proc(t: ^testing.T) {
 test_sorcerer_orb_stops_homing_after_one_second :: proc(t: ^testing.T) {
 	orb := Sorcerer_Orb{
 		position = {},
-		speed = SORCERER_ORB_SPEED,
-		homing_time = SORCERER_ORB_HOMING_DURATION,
-		velocity = rl.Vector2{SORCERER_ORB_SPEED, 0},
+		speed = 190,
+		homing_time = 1,
+		velocity = rl.Vector2{190, 0},
 	}
 	steer_sorcerer_orb(&orb, rl.Vector2{0, 10}, 1)
-	testing.expect_value(t, orb.velocity, rl.Vector2{0, SORCERER_ORB_SPEED})
+	testing.expect_value(t, orb.velocity, rl.Vector2{0, 190})
 	testing.expect_value(t, orb.homing_time, 0)
 
 	steer_sorcerer_orb(&orb, rl.Vector2{10, 0}, 0.1)
-	testing.expect_value(t, orb.velocity, rl.Vector2{0, SORCERER_ORB_SPEED})
+	testing.expect_value(t, orb.velocity, rl.Vector2{0, 190})
 }
 
 @(test)

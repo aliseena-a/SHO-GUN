@@ -14,7 +14,7 @@ trigger_screen_shake :: proc(game: ^Game, strength: f32) {
 // Restore the player, enemies, and projectiles to their starting level state.
 reset_level :: proc(game: ^Game) {
 	game.player.position = game.player_spawn
-	game.player.health = 3
+	game.player.health = game.balance.player_health
 	game.player.velocity = {}
 	game.player.grounded = false
 	game.player.damage_cooldown = 0
@@ -43,17 +43,17 @@ reset_level :: proc(game: ^Game) {
 
 	for spawn_index in 0..<len(game.enemy_spawn_points) {
 		spawn := game.enemy_spawn_points[spawn_index]
-		speed := f32(65)
+		speed := game.balance.knight_speed
 		if spawn_index % 2 == 1 {
-			speed = 75
+			speed = game.balance.knight_alternate_speed
 		}
 		left_bound, right_bound := enemy_patrol_bounds(game^, spawn)
 		append(&game.enemies, Enemy{
 			position = spawn,
 			speed = speed,
 			base_speed = speed,
-			health = 6,
-			max_health = 6,
+			health = game.balance.knight_health,
+			max_health = game.balance.knight_health,
 			state = .PATROL,
 			grounded = true,
 			drop_through_platform_y = -1,
@@ -66,11 +66,11 @@ reset_level :: proc(game: ^Game) {
 	for spawn in game.sorcerer_spawn_points {
 		append(&game.enemies, Enemy{
 			position = spawn,
-			health = 6,
-			max_health = 6,
+			health = game.balance.sorcerer_health,
+			max_health = game.balance.sorcerer_health,
 			is_sorcerer = true,
 			state = .IDLE,
-			attack_cooldown = SORCERER_STARTUP_DELAY,
+			attack_cooldown = game.balance.sorcerer_startup_delay,
 			patrol_direction = 1,
 			left_bound = spawn.x,
 			right_bound = spawn.x,

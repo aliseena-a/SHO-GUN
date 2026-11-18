@@ -16,6 +16,7 @@ odin run src
 
 Press **R** during gameplay or while paused to restart the level.
 Press **Q** during gameplay to switch between the shotgun and sword. With the sw    ord selected, click left for a light slash, hold left for repeating group slashes, or click right for a regular slash. The armed player sheet supplies the sword's idle and swing animations; slash effects begin on the matching animation frames.
+Gameplay balance values are loaded from `assets/config/balance.json` at startup. Edit that file and restart the game to retune player, weapon, Knight, and Sorcerer values without recompiling. Missing, invalid, or out-of-range settings stop startup with an error.
 Enemies briefly flash and get a small directional knockback when hit by either weapon.
 The level includes an indestructible training dummy rendered from the 2D Sword Combat VFX sprite sheet.
 Knight enemies use idle, patrol, chase, attack, hurt, and death states. They detect the player, chase into range, attack once per animation, and play a death animation before removal.
@@ -25,6 +26,7 @@ All player, weapon, slash, and impact textures are loaded during startup before 
 ## Source Tour
 
 - `src/data.odin` defines player and weapon state, slash effects, enemy data, projectiles, sorcerer orbs, impacts, and platforms.
+- `src/balance.odin` loads and validates the external gameplay tuning file.
 - `src/game_states.odin` coordinates menus, level reset, screen shake, and per-frame gameplay updates.
 - `src/player.odin` handles player movement, jumping, gravity, platform collision, and movement constants.
 - `src/sword.odin` contains sword input, slash timing, directional damage, and sword animation/effect constants.

@@ -11,8 +11,6 @@ main :: proc() {
 		state   = .TITLE,
 		player  = Player{
 			position = rl.Vector2{70, WINDOW_HEIGHT - 94},
-			speed    = 260,
-			health   = 3,
 		},
 		projectiles = make([dynamic]Projectile),
 		sorcerer_orbs = make([dynamic]Sorcerer_Orb),
@@ -40,6 +38,10 @@ main :: proc() {
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "SHO-GUN")
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
+	if !load_balance_settings(&game.balance, "../assets/config/balance.json") {
+		panic("Could not load gameplay balance settings")
+	}
+	game.player.speed = game.balance.player_speed
 
 	// Load all textures before the first frame is shown.
 	game.player_texture = rl.LoadTexture("../assets/art/my_art/player_spritesheet.png")

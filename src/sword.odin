@@ -5,21 +5,11 @@ import rl "vendor:raylib"
 
 SWORD_SWING_FPS :: 32.0
 SWORD_GROUP_FPS :: 40.0
-SWORD_LIGHT_RANGE :: 72.0
-SWORD_REGULAR_RANGE :: 88.0
-SWORD_GROUP_RANGE :: 80.0
 SWORD_SLASH_HALF_ANGLE_COS :: 0.35
-SWORD_LIGHT_DAMAGE :: 1.0
-SWORD_REGULAR_DAMAGE :: 2.0
-SWORD_GROUP_DAMAGE :: 1.0
 SLASH_EFFECT_FRAME_COUNT :: 6
 SLASH_EFFECT_FPS :: 24.0
 SLASH_EFFECT_DURATION :: f32(SLASH_EFFECT_FRAME_COUNT) / SLASH_EFFECT_FPS
 GROUP_SLASH_EFFECT_DURATION :: f32(ARMED_GROUP_FRAME_COUNT) / SWORD_GROUP_FPS
-SWORD_LIGHT_COOLDOWN :: 0.28
-SWORD_REGULAR_COOLDOWN :: 0.32
-SWORD_GROUP_COOLDOWN :: 0.48
-SWORD_HOLD_THRESHOLD :: 0.20
 RIGHT_SLASH_FRAME :: 6
 LEFT_SLASH_FRAME :: 6
 UP_SLASH_FRAME :: 6
@@ -75,11 +65,11 @@ start_sword_slash :: proc(game: ^Game, slash_type: Slash_Type, aim_direction: rl
 	cooldown: f32
 	switch slash_type {
 	case .LIGHT:
-		cooldown = SWORD_LIGHT_COOLDOWN
+		cooldown = game.balance.sword_light_cooldown
 	case .REGULAR:
-		cooldown = SWORD_REGULAR_COOLDOWN
+		cooldown = game.balance.sword_regular_cooldown
 	case .GROUP:
-		cooldown = SWORD_GROUP_COOLDOWN
+		cooldown = game.balance.sword_group_cooldown
 	}
 
 	game.slash_type = slash_type
@@ -101,14 +91,14 @@ damage_enemies_with_sword :: proc(game: ^Game) {
 		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
 	}
 	aim_direction := game.sword_attack_aim_direction
-	damage: f32 = SWORD_LIGHT_DAMAGE
-	range: f32 = SWORD_LIGHT_RANGE
+	damage := game.balance.sword_light_damage
+	range := game.balance.sword_light_range
 	if game.slash_type == .REGULAR {
-		damage = SWORD_REGULAR_DAMAGE
-		range = SWORD_REGULAR_RANGE
+		damage = game.balance.sword_regular_damage
+		range = game.balance.sword_regular_range
 	} else if game.slash_type == .GROUP {
-		damage = SWORD_GROUP_DAMAGE
-		range = SWORD_GROUP_RANGE
+		damage = game.balance.sword_group_damage
+		range = game.balance.sword_group_range
 	}
 	for enemy_index := len(game.enemies) - 1; enemy_index >= 0; enemy_index -= 1 {
 		enemy := &game.enemies[enemy_index]
@@ -211,7 +201,7 @@ handle_sword_input :: proc(game: ^Game, aim_direction: rl.Vector2, aim_angle: f3
 	}
 	if game.left_click_pending && rl.IsMouseButtonDown(.LEFT) {
 		game.left_click_hold_time += delta_time
-		if game.left_click_hold_time >= SWORD_HOLD_THRESHOLD {
+		if game.left_click_hold_time >= game.balance.sword_hold_threshold {
 			game.left_click_pending = false
 			game.group_slash_held = true
 			if game.sword_attack_cooldown == 0 && !game.sword_attack_active {

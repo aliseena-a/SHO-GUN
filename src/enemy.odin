@@ -9,20 +9,8 @@ ENEMY_KNOCKBACK_SPEED :: 85.0
 ENEMY_KNOCKBACK_DAMPING :: 8.0
 ENEMY_WIDTH :: 26.0
 ENEMY_HEIGHT :: 30.0
-ENEMY_AGGRO_RANGE :: 220.0 
-ENEMY_AGGRO_VERTICAL_RANGE :: 140.0
-ENEMY_LEASH_RANGE :: 600.0
-ENEMY_LEASH_VERTICAL_RANGE :: 460.0
-ENEMY_ATTACK_RANGE :: 38.0
-ENEMY_JUMP_SPEED :: 520.0
-ENEMY_JUMP_COOLDOWN :: 2.5
-ENEMY_JUMP_REACTION_DELAY :: 0.7
-ENEMY_DROP_THRESHOLD :: 40.0
-ENEMY_ATTACK_DAMAGE :: 1
-ENEMY_ATTACK_COOLDOWN :: 0.75
 ENEMY_HURT_DURATION :: 0.12
 ENEMY_ATTACK_HIT_FRAME :: 10
-ENEMY_SPAWN_IDLE_DURATION :: 0.8
 ENEMY_IDLE_FRAME_WIDTH :: 64
 ENEMY_RUN_FRAME_WIDTH :: 96
 ENEMY_ATTACK_FRAME_WIDTH :: 144
@@ -55,18 +43,9 @@ SORCERER_FRAME_HEIGHT :: 200
 SORCERER_FRAME_COUNT :: 10
 SORCERER_ANIMATION_FPS :: 10.0
 SORCERER_RENDER_SCALE :: 0.5
-SORCERER_DETECTION_RANGE :: 300.0
-SORCERER_DETECTION_VERTICAL_RANGE :: 300.0
-SORCERER_STARTUP_DELAY :: 1.0
-SORCERER_ATTACK_COOLDOWN :: 2.0
 SORCERER_CAST_FRAME :: 6
 SORCERER_HURT_DURATION :: 0.2
 SORCERER_DEATH_DURATION :: 0.6
-SORCERER_ORB_SPEED :: 190.0
-SORCERER_ORB_RADIUS :: 7.0
-SORCERER_ORB_HOMING_DURATION :: 1.0
-SORCERER_ORB_LIFETIME :: 6.0
-SORCERER_ORB_DAMAGE :: 1
 SORCERER_ORB_FRAME_COUNT :: 5
 SORCERER_ORB_ANIMATION_FPS :: 12.0
 
@@ -149,11 +128,14 @@ spawn_sorcerer_orb :: proc(game: ^Game, enemy: Enemy) {
 	}
 	append(&game.sorcerer_orbs, Sorcerer_Orb{
 		position = orb_position,
-		velocity = rl.Vector2{direction.x * SORCERER_ORB_SPEED, direction.y * SORCERER_ORB_SPEED},
-		speed = SORCERER_ORB_SPEED,
-		radius = SORCERER_ORB_RADIUS,
-		homing_time = SORCERER_ORB_HOMING_DURATION,
-		lifetime = SORCERER_ORB_LIFETIME,
+		velocity = rl.Vector2{
+			direction.x * game.balance.sorcerer_orb_speed,
+			direction.y * game.balance.sorcerer_orb_speed,
+		},
+		speed = game.balance.sorcerer_orb_speed,
+		radius = game.balance.sorcerer_orb_radius,
+		homing_time = game.balance.sorcerer_orb_homing_duration,
+		lifetime = game.balance.sorcerer_orb_lifetime,
 	})
 }
 
@@ -185,8 +167,8 @@ update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bo
 	to_player := rl.Vector2{player_center.x - enemy_center.x, player_center.y - enemy_center.y}
 	enemy.patrol_direction = 1 if to_player.x >= 0 else -1
 	in_range :=
-		math.abs(to_player.x) <= SORCERER_DETECTION_RANGE &&
-		math.abs(to_player.y) <= SORCERER_DETECTION_VERTICAL_RANGE
+		math.abs(to_player.x) <= game.balance.sorcerer_detection_range &&
+		math.abs(to_player.y) <= game.balance.sorcerer_detection_vertical_range
 
 	if enemy.state == .ATTACK {
 		enemy.state_timer += delta_time
@@ -201,7 +183,7 @@ update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bo
 		if enemy.state_timer >= f32(SORCERER_FRAME_COUNT) / SORCERER_ANIMATION_FPS {
 			enemy.state = .IDLE
 			enemy.state_timer = 0
-			enemy.attack_cooldown = SORCERER_ATTACK_COOLDOWN
+			enemy.attack_cooldown = game.balance.sorcerer_attack_cooldown
 			enemy.animation_frame = 0
 		}
 	} else {
@@ -248,27 +230,27 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		to_player := rl.Vector2{player_center.x - enemy_center.x, player_center.y - enemy_center.y}
 		distance := math.sqrt(to_player.x * to_player.x + to_player.y * to_player.y)
 		player_detected :=
-			math.abs(to_player.x) <= ENEMY_AGGRO_RANGE &&
-			math.abs(to_player.y) <= ENEMY_AGGRO_VERTICAL_RANGE
+			math.abs(to_player.x) <= game.balance.knight_aggro_range &&
+			math.abs(to_player.y) <= game.balance.knight_aggro_vertical_range
 		movement_x := f32(0)
 
 		// In chase, delay jumps toward a player above or drop through a platform
 		// when the player is below.
 		if enemy.state == .CHASE && player_detected && enemy.grounded {
-			if to_player.y < -ENEMY_DROP_THRESHOLD && enemy.jump_cooldown == 0 { // Jump toward the player if they are above and the enemy is ready to jump.
+			if to_player.y < -game.balance.knight_drop_threshold && enemy.jump_cooldown == 0 { // Jump toward the player if they are above and the enemy is ready to jump.
 				// A negative timer means the reaction delay has not started yet.
 				if enemy.jump_reaction_timer < 0 {
-					enemy.jump_reaction_timer = ENEMY_JUMP_REACTION_DELAY
+					enemy.jump_reaction_timer = game.balance.knight_jump_reaction_delay
 				} else {
 					enemy.jump_reaction_timer = max(0, enemy.jump_reaction_timer - delta_time)
 				}
 				if enemy.jump_reaction_timer == 0 {
-					enemy.velocity_y = -ENEMY_JUMP_SPEED
+					enemy.velocity_y = -game.balance.knight_jump_speed
 					enemy.grounded = false
-					enemy.jump_cooldown = ENEMY_JUMP_COOLDOWN
+					enemy.jump_cooldown = game.balance.knight_jump_cooldown
 					enemy.jump_reaction_timer = -1
 				}
-			} else if to_player.y > ENEMY_DROP_THRESHOLD { // Drop through a platform if the player is below and the enemy is above.
+			} else if to_player.y > game.balance.knight_drop_threshold { // Drop through a platform if the player is below and the enemy is above.
 				enemy.jump_reaction_timer = -1
 				for platform in game.platforms {
 					enemy_bottom := enemy.position.y + ENEMY_HEIGHT
@@ -298,7 +280,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			if player_detected {
 				enemy.state = .CHASE
 				enemy.state_timer = 0
-			} else if enemy.state_timer >= ENEMY_SPAWN_IDLE_DURATION {
+			} else if enemy.state_timer >= game.balance.knight_spawn_idle_duration {
 				enemy.state = .PATROL
 				enemy.state_timer = 0
 			}
@@ -316,8 +298,8 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			}
 		case .CHASE: // Chase the player while they are within leash range, otherwise return to patrol.
 			player_outside_leash :=
-				math.abs(to_player.x) > ENEMY_LEASH_RANGE ||
-				math.abs(to_player.y) > ENEMY_LEASH_VERTICAL_RANGE
+				math.abs(to_player.x) > game.balance.knight_leash_range ||
+				math.abs(to_player.y) > game.balance.knight_leash_vertical_range
 			if player_outside_leash {
 				enemy.state = .PATROL
 				if enemy.position.x < enemy.left_bound {
@@ -326,7 +308,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 					enemy.patrol_direction = -1
 				}
 				movement_x = enemy.speed * enemy.patrol_direction
-			} else if distance <= ENEMY_ATTACK_RANGE && enemy.attack_cooldown == 0 {
+			} else if distance <= game.balance.knight_attack_range && enemy.attack_cooldown == 0 {
 				// Start a new attack only when close enough and its cooldown has ended.
 				enemy.state = .ATTACK
 				enemy.patrol_direction = 1
@@ -337,7 +319,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				enemy.animation_time = 0
 				enemy.animation_frame = 0
 				enemy.attack_hit_applied = false
-			} else if math.abs(to_player.x) > ENEMY_ATTACK_RANGE * 0.6 {
+			} else if math.abs(to_player.x) > game.balance.knight_attack_range * 0.6 {
 				enemy.patrol_direction = 1
 				if to_player.x < 0 {
 					enemy.patrol_direction = -1
@@ -353,8 +335,8 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			)
 			if !enemy.attack_hit_applied && enemy.animation_frame >= ENEMY_ATTACK_HIT_FRAME {
 				// This flag prevents the same attack animation from hitting repeatedly.
-				if distance <= ENEMY_ATTACK_RANGE + 12 && game.player.damage_cooldown == 0 {
-					game.player.health = max(0, game.player.health - ENEMY_ATTACK_DAMAGE)
+				if distance <= game.balance.knight_attack_range + 12 && game.player.damage_cooldown == 0 {
+					game.player.health = max(0, game.player.health - game.balance.knight_attack_damage)
 					game.player.damage_cooldown = 0.6
 					trigger_screen_shake(game, 4)
 				}
@@ -362,7 +344,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			}
 			if enemy.state_timer >= enemy_animation_duration(.ATTACK) {
 				enemy.state = .CHASE
-				enemy.attack_cooldown = ENEMY_ATTACK_COOLDOWN
+				enemy.attack_cooldown = game.balance.knight_attack_cooldown
 				enemy.state_timer = 0
 			}
 		case .HURT:

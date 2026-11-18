@@ -3,14 +3,7 @@ package sho_gun
 import math "core:math"
 import rl "vendor:raylib"
 
-SHOTGUN_RECOIL_SPEED :: 420.0
-PROJECTILE_SPEED :: 700.0
 PROJECTILE_RADIUS :: 4.0
-SHOTGUN_PELLET_COUNT :: 6
-SHOTGUN_SPREAD_DEGREES :: f32(18)
-SHOTGUN_BASE_DAMAGE :: 1.0
-SHOTGUN_MIN_DAMAGE :: 0.25
-SHOTGUN_DAMAGE_FALLOFF_DISTANCE :: 800.0
 IMPACT_FRAME_WIDTH :: 64
 IMPACT_FRAME_HEIGHT :: 64
 IMPACT_FRAME_COUNT :: 13
@@ -18,10 +11,10 @@ IMPACT_ANIMATION_FPS :: 24.0
 IMPACT_LIFETIME :: f32(IMPACT_FRAME_COUNT) / IMPACT_ANIMATION_FPS
 
 // Reduce pellet damage as the distance to the target increases.
-shotgun_damage_at_distance :: proc(distance: f32) -> f32 {
-	damage := SHOTGUN_BASE_DAMAGE - distance / SHOTGUN_DAMAGE_FALLOFF_DISTANCE
-	if damage < SHOTGUN_MIN_DAMAGE {
-		return SHOTGUN_MIN_DAMAGE
+shotgun_damage_at_distance :: proc(settings: Balance_Settings, distance: f32) -> f32 {
+	damage := settings.shotgun_base_damage - distance / settings.shotgun_damage_falloff_distance
+	if damage < settings.shotgun_min_damage {
+		return settings.shotgun_min_damage
 	}
 	return damage
 }
@@ -37,13 +30,13 @@ fire_shotgun :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) {
 			direction.x /= direction_length
 			direction.y /= direction_length
 			// Recoil launches the player opposite the shot's aim direction.
-			game.player.velocity.x -= direction.x * SHOTGUN_RECOIL_SPEED
-			game.player.velocity.y -= direction.y * SHOTGUN_RECOIL_SPEED
+			game.player.velocity.x -= direction.x * game.balance.shotgun_recoil_speed
+			game.player.velocity.y -= direction.y * game.balance.shotgun_recoil_speed
 			aim_angle := math.atan2(direction.y, direction.x)
-			spread := math.to_radians(SHOTGUN_SPREAD_DEGREES)
+			spread := math.to_radians(game.balance.shotgun_spread_degrees)
 
-			for pellet_index in 0..<SHOTGUN_PELLET_COUNT { // Loop through each pellet and calculate its angle based on the spread
-				spread_fraction := f32(pellet_index) / f32(SHOTGUN_PELLET_COUNT - 1) - 0.5
+			for pellet_index in 0..<game.balance.shotgun_pellet_count { // Loop through each pellet and calculate its angle based on the spread
+				spread_fraction := f32(pellet_index) / f32(game.balance.shotgun_pellet_count - 1) - 0.5
 				pellet_angle := aim_angle + spread_fraction * spread
 				pellet_direction := rl.Vector2{math.cos(pellet_angle), math.sin(pellet_angle)}
 				append(&game.projectiles, Projectile{
@@ -52,8 +45,8 @@ fire_shotgun :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) {
 						shotgun_anchor.y + pellet_direction.y * 42,
 					},
 					velocity = rl.Vector2{
-						pellet_direction.x * PROJECTILE_SPEED,
-						pellet_direction.y * PROJECTILE_SPEED,
+						pellet_direction.x * game.balance.shotgun_projectile_speed,
+						pellet_direction.y * game.balance.shotgun_projectile_speed,
 					},
 					radius = PROJECTILE_RADIUS,
 				})
@@ -159,7 +152,11 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 				distance_x := player_center.x - enemy_center.x
 				distance_y := player_center.y - enemy_center.y
 				distance := math.sqrt(distance_x * distance_x + distance_y * distance_y)
-				damage_enemy(enemy, shotgun_damage_at_distance(distance), projectile.velocity.x)
+				damage_enemy(
+					enemy,
+					shotgun_damage_at_distance(game.balance, distance),
+					projectile.velocity.x,
+				)
 				trigger_screen_shake(game, 2)
 				remove_projectile = true
 			} else {
@@ -236,7 +233,7 @@ update_sorcerer_orbs :: proc(game: ^Game, delta_time: f32) {
 			}
 			if rl.CheckCollisionRecs(orb_rect, player_rect) {
 				if game.player.damage_cooldown <= 0 {
-					game.player.health = max(0, game.player.health - SORCERER_ORB_DAMAGE)
+					game.player.health = max(0, game.player.health - game.balance.sorcerer_orb_damage)
 					game.player.damage_cooldown = 0.6
 					trigger_screen_shake(game, 4)
 				}
