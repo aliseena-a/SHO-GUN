@@ -19,6 +19,7 @@
   "sorcerer_health": 6,
   "sorcerer_detection_range": 300,
   "sorcerer_detection_vertical_range": 300,
+  "sorcerer_retreat_speed": 18,
   "sorcerer_startup_delay": 1,
   "sorcerer_attack_cooldown": 2,
   "sorcerer_orb_speed": 190,

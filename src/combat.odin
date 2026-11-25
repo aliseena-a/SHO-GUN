@@ -55,9 +55,9 @@ fire_shotgun :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) {
 	}
 }
 
-// Move pellets, stop them on hits, and expire terrain impact effects.
+// Move pellets through one-way platforms, stop them on walls or hits, and expire impacts.
 update_projectiles :: proc(game: ^Game, delta_time: f32) {
-	// Move projectiles, stopping them at platforms or enemies.
+	// Move projectiles, stopping them at walls or enemies.
 	for projectile_index := len(game.projectiles) - 1; projectile_index >= 0; projectile_index -= 1 {
 		projectile := &game.projectiles[projectile_index]
 		movement := rl.Vector2{
@@ -72,48 +72,30 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 
 		remove_projectile :=
 			false
-		hit_platform := false
+		hit_wall := false
 
-		// Small movement steps prevent fast pellets tunneling through platforms.
+		// Small movement steps prevent fast pellets tunneling through walls.
 		for step_index in 0..<step_count {
 			projectile.position.x += movement.x / f32(step_count)
 			projectile.position.y += movement.y / f32(step_count)
 
-			for platform in game.platforms {
-				platform_rect := rl.Rectangle{
-					platform.position.x,
-					platform.position.y,
-					platform.size.x,
-					platform.size.y,
+			for wall in game.walls {
+				wall_rect := rl.Rectangle{
+					wall.position.x,
+					wall.position.y,
+					wall.size.x,
+					wall.size.y,
 				}
-				if rl.CheckCollisionCircleRec(projectile.position, projectile.radius, platform_rect) {
+				if rl.CheckCollisionCircleRec(projectile.position, projectile.radius, wall_rect) {
 					append(&game.impacts, Impact_Effect{position = projectile.position})
 					trigger_screen_shake(game, 3)
 					remove_projectile = true
-					hit_platform = true
+					hit_wall = true
 					break
 				}
 			}
 
-			if !hit_platform {
-				for wall in game.walls {
-					wall_rect := rl.Rectangle{
-						wall.position.x,
-						wall.position.y,
-						wall.size.x,
-						wall.size.y,
-					}
-					if rl.CheckCollisionCircleRec(projectile.position, projectile.radius, wall_rect) {
-						append(&game.impacts, Impact_Effect{position = projectile.position})
-						trigger_screen_shake(game, 3)
-						remove_projectile = true
-						hit_platform = true
-						break
-					}
-				}
-			}
-
-			if hit_platform {
+			if hit_wall {
 				break
 			}
 

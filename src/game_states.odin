@@ -166,6 +166,9 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		move_left := rl.IsKeyDown(.A) || rl.IsKeyDown(.LEFT)
 		move_right := rl.IsKeyDown(.D) || rl.IsKeyDown(.RIGHT)
 		update_player_movement(game, delta_time, move_left, move_right)
+		if try_level_portal_transition(game, LEVEL_PROJECT_PATH) {
+			return
+		}
 
 		// Aim both weapons at the mouse cursor.
 		shotgun_anchor := rl.Vector2{

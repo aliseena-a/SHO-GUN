@@ -64,7 +64,8 @@ validate_balance_settings :: proc(settings: Balance_Settings) -> bool { // makin
 	   settings.knight_attack_damage < 0 || settings.knight_attack_cooldown < 0 ||
 	   settings.knight_spawn_idle_duration < 0 || settings.sorcerer_health <= 0 ||
 	   settings.sorcerer_detection_range <= 0 || settings.sorcerer_detection_vertical_range <= 0 ||
-	   settings.sorcerer_startup_delay < 0 || settings.sorcerer_attack_cooldown < 0 ||
+	   settings.sorcerer_retreat_speed < 0 || settings.sorcerer_startup_delay < 0 ||
+	   settings.sorcerer_attack_cooldown < 0 ||
 	   settings.sorcerer_orb_speed <= 0 || settings.sorcerer_orb_radius <= 0 ||
 	   settings.sorcerer_orb_homing_duration < 0 || settings.sorcerer_orb_lifetime <= 0 ||
 	   settings.sorcerer_orb_damage < 0 || settings.shotgun_pellet_count < 2 ||
@@ -125,6 +126,7 @@ load_balance_settings :: proc(settings: ^Balance_Settings, path: string) -> bool
 	   !balance_read_float(root, "sorcerer_health", &settings.sorcerer_health) ||
 	   !balance_read_float(root, "sorcerer_detection_range", &settings.sorcerer_detection_range) ||
 	   !balance_read_float(root, "sorcerer_detection_vertical_range", &settings.sorcerer_detection_vertical_range) ||
+	   !balance_read_float(root, "sorcerer_retreat_speed", &settings.sorcerer_retreat_speed) ||
 	   !balance_read_float(root, "sorcerer_startup_delay", &settings.sorcerer_startup_delay) ||
 	   !balance_read_float(root, "sorcerer_attack_cooldown", &settings.sorcerer_attack_cooldown) ||
 	   !balance_read_float(root, "sorcerer_orb_speed", &settings.sorcerer_orb_speed) ||

@@ -6,6 +6,8 @@ import "core:encoding/json"
 import os "core:os"
 import rl "vendor:raylib"
 
+LEVEL_PROJECT_PATH :: "../assets/levels/world.ldtk"
+
 ldtk_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	object, ok := value.(json.Object)
 	if !ok {
@@ -118,6 +120,81 @@ ldtk_load_error :: proc(message: string) -> bool {
 	return false
 }
 
+ldtk_entity_int_field :: proc(entity: json.Value, field_name: string) -> (int, bool) {
+	fields_value, fields_found := ldtk_get(entity, "fieldInstances")
+	if !fields_found {
+		return 0, false
+	}
+	fields, fields_ok := fields_value.(json.Array)
+	if !fields_ok {
+		return 0, false
+	}
+	for field in fields {
+		name, name_ok := ldtk_string_field(field, "__identifier")
+		if name_ok && name == field_name {
+			value, value_found := ldtk_get(field, "__value")
+			if value_found {
+				return ldtk_int(value)
+			}
+			return 0, false
+		}
+	}
+	return 0, false
+}
+
+ldtk_find_spawn :: proc(
+	level: json.Value,
+	entity_name: string,
+	spawn_destination: int,
+) -> (rl.Vector2, bool) {
+	layers_value, layers_found := ldtk_get(level, "layerInstances")
+	if !layers_found {
+		return {}, false
+	}
+	layers, layers_ok := layers_value.(json.Array)
+	if !layers_ok {
+		return {}, false
+	}
+	for layer in layers {
+		layer_name, name_ok := ldtk_string_field(layer, "__identifier")
+		if !name_ok || layer_name != "Entities" {
+			continue
+		}
+		offset_x, offset_x_ok := ldtk_int_field(layer, "__pxTotalOffsetX")
+		offset_y, offset_y_ok := ldtk_int_field(layer, "__pxTotalOffsetY")
+		entities_value, entities_found := ldtk_get(layer, "entityInstances")
+		if !offset_x_ok || !offset_y_ok || !entities_found {
+			return {}, false
+		}
+		entities, entities_ok := entities_value.(json.Array)
+		if !entities_ok {
+			return {}, false
+		}
+		for entity in entities {
+			name, entity_name_ok := ldtk_string_field(entity, "__identifier")
+			if !entity_name_ok || name != entity_name {
+				continue
+			}
+			if entity_name == "PlayerStart" {
+				destination, destination_found := ldtk_entity_int_field(entity, "spawn_destination")
+				if !destination_found || destination != spawn_destination {
+					continue
+				}
+			}
+			x, y, position_ok := ldtk_pair_field(entity, "px")
+			if !position_ok {
+				return {}, false
+			}
+			position := rl.Vector2{f32(x + offset_x), f32(y + offset_y)}
+			if entity_name == "PlayerSpawn" {
+				position.y -= f32(PLAYER_HEIGHT)
+			}
+			return position, true
+		}
+	}
+	return {}, false
+}
+
 ldtk_load_tile_layer :: proc(
 	tiles: ^[dynamic]Level_Tile,
 	layer_value: json.Value,
@@ -184,8 +261,13 @@ ldtk_intgrid_value :: proc(root: json.Value, layer_name, value_name: string) -> 
 	return 0, false
 }
 
-// Load the tile layer, solid IntGrid cells, and gameplay spawn entities.
-load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
+// Load one level by its zero-based position in the LDtk levels array.
+load_ldtk_level :: proc(
+	game: ^Game,
+	path: string,
+	level_index: int,
+	spawn_destination: int,
+) -> bool {
 	data, read_error := os.read_entire_file(path, context.allocator)
 	if read_error != nil {
 		fmt.eprintln("Could not read LDtk level:", path, read_error)
@@ -205,21 +287,32 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 		return ldtk_load_error("missing levels array")
 	}
 	levels, levels_ok := levels_value.(json.Array)
-	if !levels_ok || len(levels) == 0 {
-		return ldtk_load_error("levels array is empty")
+	if !levels_ok || level_index < 0 || level_index >= len(levels) {
+		return ldtk_load_error("requested level index is outside the levels array")
 	}
-	level := levels[0]
+	level := levels[level_index]
 	level_width, width_ok := ldtk_int_field(level, "pxWid")
 	level_height, height_ok := ldtk_int_field(level, "pxHei")
 	if !width_ok || !height_ok {
 		return ldtk_load_error("level is missing its pixel dimensions")
 	}
-	game.level_size = rl.Vector2{f32(level_width), f32(level_height)}
+	spawn_name := "PlayerSpawn"
+	if spawn_destination >= 0 {
+		spawn_name = "PlayerStart"
+	}
+	spawn, spawn_found := ldtk_find_spawn(level, spawn_name, spawn_destination)
+	if !spawn_found {
+		if spawn_destination >= 0 {
+			return ldtk_load_error(
+				"selected level needs a PlayerStart whose spawn_destination matches the level you came from",
+			)
+		}
+		return ldtk_load_error("selected level is missing its PlayerSpawn entity")
+	}
 	background, background_ok := ldtk_background_transform(level)
 	if !background_ok {
 		return ldtk_load_error("level is missing valid background image placement metadata")
 	}
-	game.level_background = background
 
 	layers_value, layers_found := ldtk_get(level, "layerInstances")
 	if !layers_found {
@@ -235,15 +328,18 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 		return ldtk_load_error("Wall IntGrid needs distinct 'wall' and 'platform' values")
 	}
 
+	game.level_size = rl.Vector2{f32(level_width), f32(level_height)}
+	game.level_background = background
+	game.level_index = level_index
+	game.player_spawn = spawn
+	clear(&game.portals)
 	clear(&game.platforms)
 	clear(&game.walls)
 	clear(&game.background_tiles)
 	clear(&game.level_tiles)
 	clear(&game.enemy_spawn_points)
 	clear(&game.sorcerer_spawn_points)
-	game.player_spawn = {}
 	game.dummy_spawn = {}
-	player_spawn_found := false
 	dummy_spawn_found := false
 
 	for layer_value in layers {
@@ -338,9 +434,6 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 				}
 				position := rl.Vector2{f32(x + offset_x), f32(y + offset_y)}
 				switch entity_name {
-				case "PlayerSpawn":
-					game.player_spawn = rl.Vector2{position.x, position.y - f32(PLAYER_HEIGHT)}
-					player_spawn_found = true
 				case "Enemy1":
 					append(&game.enemy_spawn_points, rl.Vector2{position.x, position.y - ENEMY_HEIGHT})
 				case "Enemy2":
@@ -348,14 +441,46 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 				case "Dummy":
 					game.dummy_spawn = rl.Vector2{position.x, position.y - DUMMY_HEIGHT}
 					dummy_spawn_found = true
+				case "Portal":
+					width, width_ok := ldtk_int_field(entity_value, "width")
+					height, height_ok := ldtk_int_field(entity_value, "height")
+					pivot_x, pivot_y, pivot_ok := ldtk_float_pair_field(entity_value, "__pivot")
+					fields_value, fields_found := ldtk_get(entity_value, "fieldInstances")
+					if !width_ok || !height_ok || !pivot_ok || !fields_found {
+						return ldtk_load_error("Portal is missing its bounds or level_destination field")
+					}
+					fields, fields_ok := fields_value.(json.Array)
+					if !fields_ok {
+						return ldtk_load_error("Portal fieldInstances is not an array")
+					}
+					destination_found := false
+					destination_index := 0
+					for field in fields {
+						field_name, field_name_ok := ldtk_string_field(field, "__identifier")
+						if field_name_ok && field_name == "level_destination" {
+							value, value_found := ldtk_get(field, "__value")
+							if value_found {
+								destination_index, destination_found = ldtk_int(value)
+							}
+							break
+						}
+					}
+					if !destination_found || destination_index < 0 || destination_index >= len(levels) {
+						return ldtk_load_error("Portal level_destination must be a valid zero-based level index")
+					}
+					append(&game.portals, Level_Portal{
+						position = rl.Vector2{
+							f32(x + offset_x) - f32(width) * pivot_x,
+							f32(y + offset_y) - f32(height) * pivot_y,
+						},
+						size = rl.Vector2{f32(width), f32(height)},
+						destination_index = destination_index,
+					})
 				}
 			}
 		}
 	}
 
-	if !player_spawn_found {
-		return ldtk_load_error("Entities layer needs a PlayerSpawn entity")
-	}
 	if len(game.platforms) == 0 && len(game.walls) == 0 {
 		return ldtk_load_error("Wall IntGrid needs at least one solid cell")
 	}
@@ -382,6 +507,37 @@ load_ldtk_level :: proc(game: ^Game, path: string) -> bool {
 	}
 
 	return true
+}
+
+// Load the level and move the player to its PlayerStart when a portal is touched.
+try_level_portal_transition :: proc(game: ^Game, path: string) -> bool {
+	player_rect := rl.Rectangle{
+		game.player.position.x,
+		game.player.position.y,
+		f32(PLAYER_WIDTH),
+		f32(PLAYER_HEIGHT),
+	}
+	for portal in game.portals {
+		portal_rect := rl.Rectangle{
+			portal.position.x,
+			portal.position.y,
+			portal.size.x,
+			portal.size.y,
+		}
+		if !rl.CheckCollisionRecs(player_rect, portal_rect) {
+			continue
+		}
+
+		health := game.player.health
+		source_level_index := game.level_index
+		if !load_ldtk_level(game, path, portal.destination_index, source_level_index) {
+			return false
+		}
+		reset_level(game)
+		game.player.health = health
+		return true
+	}
+	return false
 }
 
 // Find patrol limits from the collision platform directly beneath an enemy.

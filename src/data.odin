@@ -131,6 +131,12 @@ Level_Background :: struct {
 	destination: rl.Rectangle,
 }
 
+Level_Portal :: struct {
+	position: rl.Vector2,
+	size: rl.Vector2,
+	destination_index: int,
+}
+
 Game_State :: enum {
 	TITLE,
 	TUTORIAL,
@@ -159,6 +165,7 @@ Balance_Settings :: struct {
 	sorcerer_health: f32,
 	sorcerer_detection_range: f32,
 	sorcerer_detection_vertical_range: f32,
+	sorcerer_retreat_speed: f32,
 	sorcerer_startup_delay: f32,
 	sorcerer_attack_cooldown: f32,
 	sorcerer_orb_speed: f32,
@@ -225,10 +232,12 @@ Game :: struct {
 	level_background_texture: rl.Texture2D,
 	level_background: Level_Background,
 	level_size: rl.Vector2,
+	level_index: int,
 	background_tileset: rl.Texture2D,
 	level_tileset: rl.Texture2D,
 	background_tiles: [dynamic]Level_Tile,
 	level_tiles: [dynamic]Level_Tile,
+	portals: [dynamic]Level_Portal,
 	player_spawn: rl.Vector2,
 	dummy_spawn: rl.Vector2,
 	enemy_spawn_points: [dynamic]rl.Vector2,

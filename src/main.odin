@@ -19,6 +19,7 @@ main :: proc() {
 		platforms = make([dynamic]Platform),
 		background_tiles = make([dynamic]Level_Tile),
 		level_tiles = make([dynamic]Level_Tile),
+		portals = make([dynamic]Level_Portal),
 		enemy_spawn_points = make([dynamic]rl.Vector2),
 		sorcerer_spawn_points = make([dynamic]rl.Vector2),
 		walls = make([dynamic]Solid_Wall),
@@ -31,6 +32,7 @@ main :: proc() {
 	defer delete(game.walls)
 	defer delete(game.background_tiles)
 	defer delete(game.level_tiles)
+	defer delete(game.portals)
 	defer delete(game.enemy_spawn_points)
 	defer delete(game.sorcerer_spawn_points)
 	defer delete(game.sorcerer_orbs)
@@ -78,7 +80,7 @@ main :: proc() {
 	defer rl.UnloadTexture(game.background_tileset)
 	game.level_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/mainlev_build.png")
 	defer rl.UnloadTexture(game.level_tileset)
-	if !load_ldtk_level(&game, "../assets/levels/world.ldtk") {
+	if !load_ldtk_level(&game, "../assets/levels/world.ldtk", 0, -1) {
 		panic("Could not initialize the LDtk level")
 	}
 	reset_level(&game)

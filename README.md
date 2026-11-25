@@ -20,7 +20,8 @@ Gameplay balance values are loaded from `assets/config/balance.json` at startup.
 Enemies briefly flash and get a small directional knockback when hit by either weapon.
 The level includes an indestructible training dummy rendered from the 2D Sword Combat VFX sprite sheet.
 Knight enemies use idle, patrol, chase, attack, hurt, and death states. They detect the player, chase into range, attack once per animation, and play a death animation before removal.
-Sorcerers placed with `Enemy2` stay in place, cast fire orbs, and home toward the player for one second before continuing in a straight line.
+Sorcerers placed with `Enemy2` have gravity, stay supported by platforms while slowly backing away from nearby players, pause retreat while casting, and launch orbs that home for one second before flying straight.
+Touch a `Portal` entity to load the level index in its `level_destination` field. The destination level needs a `PlayerStart` whose `spawn_destination` matches the level the player came from. The initial level uses `PlayerSpawn`.
 All player, weapon, slash, and impact textures are loaded during startup before the first frame; the title screen shows whether they loaded successfully.
 
 ## Source Tour
@@ -30,7 +31,7 @@ All player, weapon, slash, and impact textures are loaded during startup before 
 - `src/game_states.odin` coordinates menus, level reset, screen shake, and per-frame gameplay updates.
 - `src/player.odin` handles player movement, jumping, gravity, platform collision, and movement constants.
 - `src/sword.odin` contains sword input, slash timing, directional damage, and sword animation/effect constants.
-- `src/combat.odin` handles shotgun firing, projectile collisions, sorcerer orb steering/damage, impact cleanup, and related constants.
+- `src/combat.odin` handles shotgun firing, projectiles that pass through one-way platforms and stop at walls, sorcerer orb steering/damage, impact cleanup, and related constants.
 - `src/enemy.odin` contains Knight patrol/chase/jump behavior, the sorcerer casting behavior, enemy damage/state transitions, and tuning constants.
 - `src/level.odin` loads `assets/levels/world.ldtk`, applies its background image crop and scale, renders background and foreground tile layers, converts `wall` IntGrid cells to solid blockers and `platform` cells to one-way platforms, and reads spawn entities.
 - `src/render.odin` follows the player while clamping the camera to the LDtk level bounds, and draws player/enemy animation strips, slash animations, the shotgun, projectiles, and terrain impacts separately from update logic.

@@ -139,8 +139,86 @@ spawn_sorcerer_orb :: proc(game: ^Game, enemy: Enemy) {
 	})
 }
 
-// Update the sorcerer cast without applying movement or gravity.
+// Keep a retreating sorcerer over the platform or wall beneath it.
+sorcerer_limit_to_support :: proc(game: Game, enemy: Enemy, next_x: f32) -> f32 {
+	enemy_bottom := enemy.position.y + SORCERER_HEIGHT
+	for platform in game.platforms {
+		platform_right := platform.position.x + platform.size.x
+		overlaps_current_x :=
+			enemy.position.x + SORCERER_WIDTH > platform.position.x &&
+			enemy.position.x < platform_right
+		if !overlaps_current_x || math.abs(enemy_bottom-platform.position.y) > 1.5 {
+			continue
+		}
+		if platform.size.x >= SORCERER_WIDTH {
+			return clamp(next_x, platform.position.x, platform_right-SORCERER_WIDTH)
+		}
+		half_width := f32(SORCERER_WIDTH) / 2
+		return clamp(next_x, platform.position.x-half_width, platform_right-half_width)
+	}
+	for wall in game.walls {
+		wall_right := wall.position.x + wall.size.x
+		overlaps_current_x :=
+			enemy.position.x + SORCERER_WIDTH > wall.position.x &&
+			enemy.position.x < wall_right
+		if !overlaps_current_x || math.abs(enemy_bottom-wall.position.y) > 1.5 {
+			continue
+		}
+		if wall.size.x >= SORCERER_WIDTH {
+			return clamp(next_x, wall.position.x, wall_right-SORCERER_WIDTH)
+		}
+		half_width := f32(SORCERER_WIDTH) / 2
+		return clamp(next_x, wall.position.x-half_width, wall_right-half_width)
+	}
+	return next_x
+}
+
+// Apply gravity and land the sorcerer on walls or platforms.
+update_sorcerer_physics :: proc(game: Game, enemy: ^Enemy, delta_time: f32) {
+	previous_y := enemy.position.y
+	enemy.velocity_y += GRAVITY * delta_time
+	enemy.position.y += enemy.velocity_y * delta_time
+	enemy.grounded = false
+
+	for wall in game.walls {
+		enemy_right := enemy.position.x + f32(SORCERER_WIDTH)
+		enemy_bottom := enemy.position.y + f32(SORCERER_HEIGHT)
+		previous_bottom := previous_y + f32(SORCERER_HEIGHT)
+		overlaps_wall_x :=
+			enemy_right > wall.position.x &&
+			enemy.position.x < wall.position.x + wall.size.x
+		if overlaps_wall_x && enemy.velocity_y > 0 &&
+		   previous_bottom <= wall.position.y && enemy_bottom >= wall.position.y {
+			enemy.position.y = wall.position.y - f32(SORCERER_HEIGHT)
+			enemy.velocity_y = 0
+			enemy.grounded = true
+		} else if overlaps_wall_x && enemy.velocity_y < 0 &&
+		          previous_y >= wall.position.y + wall.size.y &&
+		          enemy.position.y <= wall.position.y + wall.size.y {
+			enemy.position.y = wall.position.y + wall.size.y
+			enemy.velocity_y = 0
+		}
+	}
+
+	for platform in game.platforms {
+		enemy_bottom := enemy.position.y + f32(SORCERER_HEIGHT)
+		previous_bottom := previous_y + f32(SORCERER_HEIGHT)
+		overlaps_platform :=
+			enemy.position.x + f32(SORCERER_WIDTH) > platform.position.x &&
+			enemy.position.x < platform.position.x + platform.size.x
+		if overlaps_platform && enemy.velocity_y >= 0 &&
+		   previous_bottom <= platform.position.y && enemy_bottom >= platform.position.y {
+			enemy.position.y = platform.position.y - f32(SORCERER_HEIGHT)
+			enemy.velocity_y = 0
+			enemy.grounded = true
+		}
+	}
+}
+
+// Update the sorcerer's retreat and cast.
 update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool {
+	update_sorcerer_physics(game^, enemy, delta_time)
+
 	if enemy.state == .DEAD {
 		enemy.state_timer += delta_time
 		enemy.animation_frame = SORCERER_FRAME_COUNT - 1
@@ -169,6 +247,38 @@ update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bo
 	in_range :=
 		math.abs(to_player.x) <= game.balance.sorcerer_detection_range &&
 		math.abs(to_player.y) <= game.balance.sorcerer_detection_vertical_range
+
+	// Stop retreating when a cast starts or is already playing.
+	attack_will_start :=
+		enemy.state != .ATTACK && in_range && enemy.attack_cooldown <= 0
+	if enemy.state != .ATTACK && !attack_will_start && in_range &&
+	   to_player.x != 0 && game.balance.sorcerer_retreat_speed > 0 {
+		retreat_delta := game.balance.sorcerer_retreat_speed * delta_time
+		if to_player.x > 0 {
+			retreat_delta = -retreat_delta
+		}
+		max_x := max(0, game.level_size.x - SORCERER_WIDTH)
+		next_x := clamp(enemy.position.x + retreat_delta, 0, max_x)
+		for wall in game.walls {
+			overlaps_y :=
+				enemy.position.y + SORCERER_HEIGHT > wall.position.y &&
+				enemy.position.y < wall.position.y + wall.size.y
+			overlaps_x :=
+				next_x + SORCERER_WIDTH > wall.position.x &&
+				next_x < wall.position.x + wall.size.x
+			if overlaps_x && overlaps_y {
+				if retreat_delta > 0 {
+					next_x = wall.position.x - SORCERER_WIDTH
+				} else {
+					next_x = wall.position.x + wall.size.x
+				}
+				next_x = clamp(next_x, 0, max_x)
+			}
+		}
+		// Stop at the platform or wall edge instead of stepping off.
+		next_x = sorcerer_limit_to_support(game^, enemy^, next_x)
+		enemy.position.x = next_x
+	}
 
 	if enemy.state == .ATTACK {
 		enemy.state_timer += delta_time
