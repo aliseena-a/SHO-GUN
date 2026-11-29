@@ -18,10 +18,10 @@ Press **R** during gameplay or while paused to restart the level.
 Press **Q** during gameplay to switch between the shotgun and sword. With the sw    ord selected, click left for a light slash, hold left for repeating group slashes, or click right for a regular slash. The armed player sheet supplies the sword's idle and swing animations; slash effects begin on the matching animation frames.
 Gameplay balance values are loaded from `assets/config/balance.json` at startup. Edit that file and restart the game to retune player, weapon, Knight, and Sorcerer values without recompiling. Missing, invalid, or out-of-range settings stop startup with an error.
 Enemies briefly flash and get a small directional knockback when hit by either weapon.
-The level includes an indestructible training dummy rendered from the 2D Sword Combat VFX sprite sheet.
 Knight enemies use idle, patrol, chase, attack, hurt, and death states. They detect the player, chase into range, attack once per animation, and play a death animation before removal.
 Sorcerers placed with `Enemy2` have gravity, stay supported by platforms while slowly backing away from nearby players, pause retreat while casting, and launch orbs that home for one second before flying straight.
 Touch a `Portal` entity to load the level index in its `level_destination` field. The destination level needs a `PlayerStart` whose `spawn_destination` matches the level the player came from. The initial level uses `PlayerSpawn`.
+Paint `spikes` IntGrid cells in the `Wall` layer to damage the player on contact; they are hazards, not solid platforms.
 All player, weapon, slash, and impact textures are loaded during startup before the first frame; the title screen shows whether they loaded successfully.
 
 ## Source Tour

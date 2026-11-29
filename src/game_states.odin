@@ -17,6 +17,8 @@ reset_level :: proc(game: ^Game) {
 	game.player.health = game.balance.player_health
 	game.player.velocity = {}
 	game.player.grounded = false
+	game.player.dropping_through_platform = false
+	game.player.drop_through_platform_y = 0
 	game.player.damage_cooldown = 0
 	game.player.animation_time = 0
 	game.player.jump_start_timer = 0
@@ -76,19 +78,14 @@ reset_level :: proc(game: ^Game) {
 			right_bound = spawn.x,
 		})
 	}
-	append(&game.enemies, Enemy{
-		position = game.dummy_spawn,
-		health = 1,
-		max_health = 1,
-		is_dummy = true,
-		patrol_direction = 1,
-		left_bound = 760,
-		right_bound = f32(WINDOW_WIDTH) - DUMMY_WIDTH,
-	})
 }
 
 // Handle menu/game state input and call the focused gameplay update systems.
 update_game :: proc(game: ^Game, delta_time: f32) {
+	if rl.IsKeyPressed(.F3) {
+		game.debug_mode = !game.debug_mode
+	}
+
 	if game.shake_timer > 0 {
 		game.shake_timer = max(0, game.shake_timer - delta_time)
 		if game.shake_timer > 0 {
@@ -166,6 +163,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		move_left := rl.IsKeyDown(.A) || rl.IsKeyDown(.LEFT)
 		move_right := rl.IsKeyDown(.D) || rl.IsKeyDown(.RIGHT)
 		update_player_movement(game, delta_time, move_left, move_right)
+		damage_player_on_spikes(game)
 		if try_level_portal_transition(game, LEVEL_PROJECT_PATH) {
 			return
 		}

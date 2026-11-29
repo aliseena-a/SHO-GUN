@@ -100,9 +100,9 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 			}
 
 			if projectile.position.x < 0 ||
-			   projectile.position.x > f32(WINDOW_WIDTH) ||
+			   projectile.position.x > game.level_size.x ||
 			   projectile.position.y < 0 ||
-			   projectile.position.y > f32(WINDOW_HEIGHT) {
+			   projectile.position.y > game.level_size.y {
 				remove_projectile = true
 				break
 			}

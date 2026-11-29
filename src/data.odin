@@ -9,6 +9,8 @@ Player :: struct {
 	health:   int,
 	velocity: rl.Vector2,
 	grounded: bool,
+	dropping_through_platform: bool,
+	drop_through_platform_y: f32,
 	damage_cooldown: f32,
 	facing_left: bool,
 	animation_time: f32,
@@ -24,7 +26,6 @@ Enemy :: struct {
 	base_speed: f32,
 	health:   f32,
 	max_health: f32,
-	is_dummy: bool,
 	is_sorcerer: bool,
 	state: Enemy_State,
 	previous_state: Enemy_State,
@@ -119,6 +120,11 @@ Solid_Wall :: struct {
 	size:     rl.Vector2,
 }
 
+Spike_Hazard :: struct {
+	position: rl.Vector2,
+	size:     rl.Vector2,
+}
+
 // A 16x16 atlas tile and its source coordinates in the LDtk tileset.
 Level_Tile :: struct {
 	position: rl.Vector2,
@@ -197,6 +203,7 @@ Game :: struct {
 	state:     Game_State,
 	menu_selection: int,
 	assets_loaded: bool,
+	debug_mode: bool,
 	balance: Balance_Settings,
 	shake_timer: f32,
 	shake_strength: f32,
@@ -212,7 +219,6 @@ Game :: struct {
 	light_slash_texture: rl.Texture2D,
 	regular_slash_texture: rl.Texture2D,
 	group_slash_texture: rl.Texture2D,
-	dummy_texture: rl.Texture2D,
 	slash_type: Slash_Type,
 	swing_direction: Swing_Direction,
 	sword_attack_active: bool,
@@ -235,11 +241,12 @@ Game :: struct {
 	level_index: int,
 	background_tileset: rl.Texture2D,
 	level_tileset: rl.Texture2D,
+	spike_tileset: rl.Texture2D,
 	background_tiles: [dynamic]Level_Tile,
 	level_tiles: [dynamic]Level_Tile,
+	spike_tiles: [dynamic]Level_Tile,
 	portals: [dynamic]Level_Portal,
 	player_spawn: rl.Vector2,
-	dummy_spawn: rl.Vector2,
 	enemy_spawn_points: [dynamic]rl.Vector2,
 	sorcerer_spawn_points: [dynamic]rl.Vector2,
 	projectiles: [dynamic]Projectile,
@@ -248,4 +255,5 @@ Game :: struct {
 	enemies:   [dynamic]Enemy,
 	walls: [dynamic]Solid_Wall,
 	platforms: [dynamic]Platform,
+	spikes: [dynamic]Spike_Hazard,
 }

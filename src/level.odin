@@ -324,8 +324,10 @@ load_ldtk_level :: proc(
 	}
 	wall_value, wall_value_found := ldtk_intgrid_value(root, "Wall", "wall")
 	platform_value, platform_value_found := ldtk_intgrid_value(root, "Wall", "platform")
-	if !wall_value_found || !platform_value_found || wall_value == platform_value {
-		return ldtk_load_error("Wall IntGrid needs distinct 'wall' and 'platform' values")
+	spike_value, spike_value_found := ldtk_intgrid_value(root, "Wall", "spikes")
+	if !wall_value_found || !platform_value_found || !spike_value_found ||
+	   wall_value == platform_value || wall_value == spike_value || platform_value == spike_value {
+		return ldtk_load_error("Wall IntGrid needs distinct 'wall', 'platform', and 'spikes' values")
 	}
 
 	game.level_size = rl.Vector2{f32(level_width), f32(level_height)}
@@ -334,14 +336,13 @@ load_ldtk_level :: proc(
 	game.player_spawn = spawn
 	clear(&game.portals)
 	clear(&game.platforms)
+	clear(&game.spikes)
 	clear(&game.walls)
 	clear(&game.background_tiles)
 	clear(&game.level_tiles)
+	clear(&game.spike_tiles)
 	clear(&game.enemy_spawn_points)
 	clear(&game.sorcerer_spawn_points)
-	game.dummy_spawn = {}
-	dummy_spawn_found := false
-
 	for layer_value in layers {
 		layer_name, name_ok := ldtk_string_field(layer_value, "__identifier")
 		if !name_ok {
@@ -360,6 +361,10 @@ load_ldtk_level :: proc(
 			}
 		case "Tiles":
 			if !ldtk_load_tile_layer(&game.level_tiles, layer_value, offset_x, offset_y) {
+				return false
+			}
+		case "Spikes":
+			if !ldtk_load_tile_layer(&game.spike_tiles, layer_value, offset_x, offset_y) {
 				return false
 			}
 
@@ -388,7 +393,8 @@ load_ldtk_level :: proc(
 						x += 1
 						continue
 					}
-					if cell_value != wall_value && cell_value != platform_value {
+					if cell_value != wall_value && cell_value != platform_value &&
+					   cell_value != spike_value {
 						return ldtk_load_error("Wall IntGrid contains an undefined value")
 					}
 
@@ -411,8 +417,10 @@ load_ldtk_level :: proc(
 					collision_size := rl.Vector2{f32((x - run_start) * grid_size), f32(grid_size)}
 					if run_value == wall_value {
 						append(&game.walls, Solid_Wall{collision_position, collision_size})
-					} else {
+					} else if run_value == platform_value {
 						append(&game.platforms, Platform{collision_position, collision_size})
+					} else {
+						append(&game.spikes, Spike_Hazard{collision_position, collision_size})
 					}
 				}
 			}
@@ -438,9 +446,6 @@ load_ldtk_level :: proc(
 					append(&game.enemy_spawn_points, rl.Vector2{position.x, position.y - ENEMY_HEIGHT})
 				case "Enemy2":
 					append(&game.sorcerer_spawn_points, rl.Vector2{position.x, position.y - SORCERER_HEIGHT})
-				case "Dummy":
-					game.dummy_spawn = rl.Vector2{position.x, position.y - DUMMY_HEIGHT}
-					dummy_spawn_found = true
 				case "Portal":
 					width, width_ok := ldtk_int_field(entity_value, "width")
 					height, height_ok := ldtk_int_field(entity_value, "height")
@@ -483,27 +488,6 @@ load_ldtk_level :: proc(
 
 	if len(game.platforms) == 0 && len(game.walls) == 0 {
 		return ldtk_load_error("Wall IntGrid needs at least one solid cell")
-	}
-
-	// Keep the training dummy on the lowest platform if no Dummy entity is placed.
-	if !dummy_spawn_found {
-		dummy_x := min(f32(800), f32(level_width) - DUMMY_WIDTH)
-		ground_y: f32
-		for platform in game.platforms {
-			overlaps_x := dummy_x + DUMMY_WIDTH > platform.position.x &&
-				dummy_x < platform.position.x + platform.size.x
-			if overlaps_x && platform.position.y > ground_y {
-				ground_y = platform.position.y
-			}
-		}
-		for wall in game.walls {
-			overlaps_x := dummy_x + DUMMY_WIDTH > wall.position.x &&
-				dummy_x < wall.position.x + wall.size.x
-			if overlaps_x && wall.position.y > ground_y {
-				ground_y = wall.position.y
-			}
-		}
-		game.dummy_spawn = rl.Vector2{dummy_x, ground_y - DUMMY_HEIGHT}
 	}
 
 	return true
@@ -557,5 +541,5 @@ enemy_patrol_bounds :: proc(game: Game, enemy_position: rl.Vector2) -> (f32, f32
 			return wall.position.x, wall.position.x + wall.size.x - ENEMY_WIDTH
 		}
 	}
-	return 0, f32(WINDOW_WIDTH) - ENEMY_WIDTH
+	return 0, max(0, game.level_size.x - ENEMY_WIDTH)
 }

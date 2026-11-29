@@ -131,9 +131,6 @@ draw_sorcerer :: proc(game: Game, enemy: Enemy) {
 
 // Choose the Knight strip and align the sprite to its feet.
 draw_enemy :: proc(game: Game, enemy: Enemy) {
-	if enemy.is_dummy {
-		return
-	}
 	if enemy.is_sorcerer {
 		if game.sorcerer_texture.id != 0 {
 			draw_sorcerer(game, enemy)
@@ -237,6 +234,118 @@ draw_level_tiles :: proc(texture: rl.Texture2D, tiles: [dynamic]Level_Tile) {
 	}
 }
 
+draw_debug_colliders :: proc(game: Game) {
+	rl.DrawRectangleLinesEx(
+		rl.Rectangle{
+			game.player.position.x,
+			game.player.position.y,
+			f32(PLAYER_WIDTH),
+			f32(PLAYER_HEIGHT),
+		},
+		1,
+		rl.GREEN,
+	)
+	for wall in game.walls {
+		rl.DrawRectangleLinesEx(
+			rl.Rectangle{wall.position.x, wall.position.y, wall.size.x, wall.size.y},
+			1,
+			rl.RED,
+		)
+	}
+	for platform in game.platforms {
+		rl.DrawRectangleLinesEx(
+			rl.Rectangle{platform.position.x, platform.position.y, platform.size.x, platform.size.y},
+			1,
+			rl.YELLOW,
+		)
+	}
+	for spike in game.spikes {
+		rl.DrawRectangleLinesEx(
+			rl.Rectangle{spike.position.x, spike.position.y, spike.size.x, spike.size.y},
+			1,
+			rl.ORANGE,
+		)
+	}
+	for portal in game.portals {
+		rl.DrawRectangleLinesEx(
+			rl.Rectangle{portal.position.x, portal.position.y, portal.size.x, portal.size.y},
+			1,
+			rl.SKYBLUE,
+		)
+	}
+	for enemy in game.enemies {
+		size := enemy_size(enemy)
+		rl.DrawRectangleLinesEx(
+			rl.Rectangle{enemy.position.x, enemy.position.y, size.x, size.y},
+			1,
+			rl.PURPLE,
+		)
+	}
+	for projectile in game.projectiles {
+		radius := projectile.radius
+		rl.DrawRectangleLinesEx(
+			rl.Rectangle{
+				projectile.position.x - radius,
+				projectile.position.y - radius,
+				radius * 2,
+				radius * 2,
+			},
+			1,
+			rl.ORANGE,
+		)
+	}
+	for orb in game.sorcerer_orbs {
+		radius := orb.radius
+		rl.DrawRectangleLinesEx(
+			rl.Rectangle{
+				orb.position.x - radius,
+				orb.position.y - radius,
+				radius * 2,
+				radius * 2,
+			},
+			1,
+			rl.PINK,
+		)
+	}
+}
+
+draw_debug_overlay :: proc(game: Game) {
+	scale := screen_scale()
+	font_size := max(12, i32(16 * scale))
+	line_height := max(16, i32(20 * scale))
+	x := max(1, i32(10 * scale))
+	y := max(1, i32(10 * scale))
+	line1 := fmt.ctprintf("DEBUG ON (F3 to toggle) | FPS: {}", rl.GetFPS())
+	line2 := fmt.ctprintf(
+		"Level: {} | Player: ({:.1f}, {:.1f})",
+		game.level_index,
+		game.player.position.x,
+		game.player.position.y,
+	)
+	line3 := fmt.ctprintf(
+		"Velocity: ({:.1f}, {:.1f}) | Enemies: {} | Pellets: {} | Orbs: {}",
+		game.player.velocity.x,
+		game.player.velocity.y,
+		len(game.enemies),
+		len(game.projectiles),
+		len(game.sorcerer_orbs),
+	)
+	text_width := max(
+		rl.MeasureText(line1, font_size),
+		max(rl.MeasureText(line2, font_size), rl.MeasureText(line3, font_size)),
+	)
+	rl.DrawRectangle(
+		x - i32(5 * scale),
+		y - i32(5 * scale),
+		text_width + i32(10 * scale),
+		line_height * 3 + i32(10 * scale),
+		rl.Color{0, 0, 0, 190},
+	)
+	rl.DrawText(line1, x, y, font_size, rl.LIME)
+	rl.DrawText(line2, x, y + line_height, font_size, rl.RAYWHITE)
+	rl.DrawText(line3, x, y + line_height * 2, font_size, rl.RAYWHITE)
+}
+
 // Draw the current screen, including the world when gameplay is active.
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
@@ -299,6 +408,7 @@ render_game :: proc(game: Game) {
 				)
 			}
 		}
+		draw_level_tiles(game.spike_tileset, game.spike_tiles)
 
 		draw_slash_effect(game)
 
@@ -448,59 +558,30 @@ render_game :: proc(game: Game) {
 		}
 
 		for enemy in game.enemies {
-			if !enemy.is_dummy {
-				draw_enemy(game, enemy)
-				if enemy.state != .DEAD {
-					health_text := fmt.ctprintf("Health = {:.1f}", enemy.health)
-					enemy_dimensions := enemy_size(enemy)
-					health_text_x :=
-						i32(enemy.position.x + enemy_dimensions.x / 2) -
-						rl.MeasureText(health_text, 18) / 2
-					rl.DrawText(health_text, health_text_x, i32(enemy.position.y) - 42, 18, rl.RAYWHITE)
-					if !enemy.is_sorcerer {
-						speed_text := fmt.ctprintf("Speed = {:.1f}", enemy.speed)
-						speed_text_x :=
-							i32(enemy.position.x + enemy_dimensions.x / 2) -
-							rl.MeasureText(speed_text, 18) / 2
-						rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
-					}
-				}
-				continue
-			}
-			enemy_color := rl.Color{255, 0, 0, 100}
-			if enemy.hit_flash_timer > 0 {
-				enemy_color = rl.Color{255, 245, 180, 255}
-			}
+			draw_enemy(game, enemy)
 			enemy_dimensions := enemy_size(enemy)
-			if enemy.is_dummy && game.dummy_texture.id != 0 {
-				rl.DrawTexturePro(
-					game.dummy_texture,
-					rl.Rectangle{
-						DUMMY_SOURCE_X,
-						DUMMY_SOURCE_Y,
-						DUMMY_SOURCE_WIDTH,
-						DUMMY_SOURCE_HEIGHT,
-					},
-					rl.Rectangle{
-						enemy.position.x,
-						enemy.position.y,
-						enemy_dimensions.x,
-						enemy_dimensions.y,
-					},
-					rl.Vector2{},
-					0,
-					rl.WHITE if enemy.hit_flash_timer == 0 else enemy_color,
-				)
-			}
-			if enemy.is_dummy {
-				label_x :=
+			if enemy.state != .DEAD {
+				health_text := fmt.ctprintf("Health = {:.1f}", enemy.health)
+				health_text_x :=
 					i32(enemy.position.x + enemy_dimensions.x / 2) -
-					rl.MeasureText("TRAINING DUMMY", 18) / 2
-				rl.DrawText("TRAINING DUMMY", label_x, i32(enemy.position.y) - 24, 18, rl.RAYWHITE)
-				continue
+					rl.MeasureText(health_text, 18) / 2
+				rl.DrawText(health_text, health_text_x, i32(enemy.position.y) - 42, 18, rl.RAYWHITE)
+				if !enemy.is_sorcerer {
+					speed_text := fmt.ctprintf("Speed = {:.1f}", enemy.speed)
+					speed_text_x :=
+						i32(enemy.position.x + enemy_dimensions.x / 2) -
+						rl.MeasureText(speed_text, 18) / 2
+					rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
+				}
 			}
+		}
+		if game.debug_mode {
+			draw_debug_colliders(game)
 		}
 
 		rl.EndMode2D()
+	}
+	if game.debug_mode {
+		draw_debug_overlay(game)
 	}
 }

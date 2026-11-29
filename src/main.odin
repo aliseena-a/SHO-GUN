@@ -19,19 +19,23 @@ main :: proc() {
 		platforms = make([dynamic]Platform),
 		background_tiles = make([dynamic]Level_Tile),
 		level_tiles = make([dynamic]Level_Tile),
+		spike_tiles = make([dynamic]Level_Tile),
 		portals = make([dynamic]Level_Portal),
 		enemy_spawn_points = make([dynamic]rl.Vector2),
 		sorcerer_spawn_points = make([dynamic]rl.Vector2),
 		walls = make([dynamic]Solid_Wall),
+		spikes = make([dynamic]Spike_Hazard),
 	}
 
 	defer delete(game.projectiles)
 	defer delete(game.impacts)
 	defer delete(game.enemies)
 	defer delete(game.platforms)
+	defer delete(game.spikes)
 	defer delete(game.walls)
 	defer delete(game.background_tiles)
 	defer delete(game.level_tiles)
+	defer delete(game.spike_tiles)
 	defer delete(game.portals)
 	defer delete(game.enemy_spawn_points)
 	defer delete(game.sorcerer_spawn_points)
@@ -60,8 +64,6 @@ main :: proc() {
 	defer rl.UnloadTexture(game.regular_slash_texture)
 	game.group_slash_texture = rl.LoadTexture("../assets/art/Sword Slashes/White Group Slashes/WhiteGroupSlash_spritesheet.png")
 	defer rl.UnloadTexture(game.group_slash_texture)
-	game.dummy_texture = rl.LoadTexture("../assets/art/2D Sword Combat VFX/Sprite Sheet/Dummy.png")
-	defer rl.UnloadTexture(game.dummy_texture)
 	game.enemy_animations.idle = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightIdle_strip.png")
 	defer rl.UnloadTexture(game.enemy_animations.idle)
 	game.enemy_animations.run = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightRun_strip.png")
@@ -80,6 +82,8 @@ main :: proc() {
 	defer rl.UnloadTexture(game.background_tileset)
 	game.level_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/mainlev_build.png")
 	defer rl.UnloadTexture(game.level_tileset)
+	game.spike_tileset = rl.LoadTexture("../assets/art/Obstacles/16-bit-spike-Sheet.png")
+	defer rl.UnloadTexture(game.spike_tileset)
 	if !load_ldtk_level(&game, "../assets/levels/world.ldtk", 0, -1) {
 		panic("Could not initialize the LDtk level")
 	}
@@ -93,7 +97,6 @@ main :: proc() {
 		game.light_slash_texture.id != 0 &&
 		game.regular_slash_texture.id != 0 &&
 		game.group_slash_texture.id != 0 &&
-		game.dummy_texture.id != 0 &&
 		game.enemy_animations.idle.id != 0 &&
 		game.enemy_animations.run.id != 0 &&
 		game.enemy_animations.attack.id != 0 &&
@@ -102,7 +105,8 @@ main :: proc() {
 		game.sorcerer_orb_texture.id != 0 &&
 		game.level_background_texture.id != 0 &&
 		game.background_tileset.id != 0 &&
-		game.level_tileset.id != 0
+		game.level_tileset.id != 0 &&
+		game.spike_tileset.id != 0
 
 
 	// Each frame updates gameplay first, then draws the current state.

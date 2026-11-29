@@ -7,17 +7,21 @@ import rl "vendor:raylib"
 test_load_ldtk_world :: proc(t: ^testing.T) {
 	game := Game{
 		platforms = make([dynamic]Platform),
+		spikes = make([dynamic]Spike_Hazard),
 		walls = make([dynamic]Solid_Wall),
 		background_tiles = make([dynamic]Level_Tile),
 		level_tiles = make([dynamic]Level_Tile),
+		spike_tiles = make([dynamic]Level_Tile),
 		portals = make([dynamic]Level_Portal),
 		enemy_spawn_points = make([dynamic]rl.Vector2),
 		sorcerer_spawn_points = make([dynamic]rl.Vector2),
 	}
 	defer delete(game.platforms)
+	defer delete(game.spikes)
 	defer delete(game.walls)
 	defer delete(game.background_tiles)
 	defer delete(game.level_tiles)
+	defer delete(game.spike_tiles)
 	defer delete(game.portals)
 	defer delete(game.enemy_spawn_points)
 	defer delete(game.sorcerer_spawn_points)
@@ -35,7 +39,7 @@ test_load_ldtk_world :: proc(t: ^testing.T) {
 	testing.expect_value(t, game.portals[0].destination_index, 2)
 	testing.expect_value(t, game.portals[1].destination_index, 1)
 	testing.expect_value(t, game.portals[0].position, rl.Vector2{944, 96})
-	testing.expect_value(t, game.portals[1].position, rl.Vector2{944, 384})
+	testing.expect_value(t, game.portals[1].position, rl.Vector2{944, 368})
 	testing.expect(t, len(game.walls) > 0)
 	testing.expect(t, len(game.platforms) > 0)
 	testing.expect_value(t, len(game.enemy_spawn_points), 2)
@@ -43,7 +47,41 @@ test_load_ldtk_world :: proc(t: ^testing.T) {
 	testing.expect_value(t, game.sorcerer_spawn_points[0], rl.Vector2{440, 232})
 	testing.expect_value(t, game.sorcerer_spawn_points[1], rl.Vector2{536, 280})
 	testing.expect_value(t, game.player_spawn, rl.Vector2{40, 166})
-	testing.expect_value(t, game.dummy_spawn, rl.Vector2{800, 376})
+}
+
+@(test)
+test_load_ldtk_spikes_as_hazards :: proc(t: ^testing.T) {
+	game := Game{
+		platforms = make([dynamic]Platform),
+		spikes = make([dynamic]Spike_Hazard),
+		walls = make([dynamic]Solid_Wall),
+		background_tiles = make([dynamic]Level_Tile),
+		level_tiles = make([dynamic]Level_Tile),
+		spike_tiles = make([dynamic]Level_Tile),
+		portals = make([dynamic]Level_Portal),
+		enemy_spawn_points = make([dynamic]rl.Vector2),
+		sorcerer_spawn_points = make([dynamic]rl.Vector2),
+	}
+	defer delete(game.platforms)
+	defer delete(game.spikes)
+	defer delete(game.walls)
+	defer delete(game.background_tiles)
+	defer delete(game.level_tiles)
+	defer delete(game.spike_tiles)
+	defer delete(game.portals)
+	defer delete(game.enemy_spawn_points)
+	defer delete(game.sorcerer_spawn_points)
+
+	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 2, 0)) {
+		return
+	}
+	testing.expect_value(t, len(game.spikes), 4)
+	testing.expect_value(t, game.spikes[0].position, rl.Vector2{272, 704})
+	testing.expect_value(t, game.spikes[0].size, rl.Vector2{32, 16})
+	testing.expect_value(t, game.spikes[1].position, rl.Vector2{256, 720})
+	testing.expect(t, len(game.level_tiles) > 0)
+	testing.expect_value(t, len(game.spike_tiles), 5)
+	testing.expect_value(t, game.spike_tiles[0].position, rl.Vector2{272, 704})
 }
 
 @(test)
@@ -52,9 +90,11 @@ test_portal_loads_destination_player_start :: proc(t: ^testing.T) {
 		player = Player{health = 7, position = rl.Vector2{944, 112}},
 		balance = Balance_Settings{player_health = 10},
 		platforms = make([dynamic]Platform),
+		spikes = make([dynamic]Spike_Hazard),
 		walls = make([dynamic]Solid_Wall),
 		background_tiles = make([dynamic]Level_Tile),
 		level_tiles = make([dynamic]Level_Tile),
+		spike_tiles = make([dynamic]Level_Tile),
 		portals = make([dynamic]Level_Portal),
 		enemy_spawn_points = make([dynamic]rl.Vector2),
 		sorcerer_spawn_points = make([dynamic]rl.Vector2),
@@ -64,9 +104,11 @@ test_portal_loads_destination_player_start :: proc(t: ^testing.T) {
 		enemies = make([dynamic]Enemy),
 	}
 	defer delete(game.platforms)
+	defer delete(game.spikes)
 	defer delete(game.walls)
 	defer delete(game.background_tiles)
 	defer delete(game.level_tiles)
+	defer delete(game.spike_tiles)
 	defer delete(game.portals)
 	defer delete(game.enemy_spawn_points)
 	defer delete(game.sorcerer_spawn_points)
@@ -78,7 +120,7 @@ test_portal_loads_destination_player_start :: proc(t: ^testing.T) {
 	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 0, -1)) {
 		return
 	}
-	game.player.position = rl.Vector2{944, 384}
+	game.player.position = rl.Vector2{944, 368}
 	if !testing.expect(
 		t,
 		try_level_portal_transition(&game, "assets/levels/world.ldtk"),
@@ -88,7 +130,7 @@ test_portal_loads_destination_player_start :: proc(t: ^testing.T) {
 	testing.expect_value(t, game.level_index, 1)
 	testing.expect_value(t, game.player.position, rl.Vector2{48, 160})
 	testing.expect_value(t, game.player.health, 7)
-	game.player.position = rl.Vector2{0, 176}
+	game.player.position = rl.Vector2{0, 160}
 	if !testing.expect(
 		t,
 		try_level_portal_transition(&game, "assets/levels/world.ldtk"),

@@ -27,14 +27,6 @@ ENEMY_ATTACK_FPS :: 24.0
 ENEMY_DEATH_FPS :: 18.0
 ENEMY_RENDER_SCALE :: 1.25
 
-// PRACTICE DUMMY  CONSTANTS ( TEMPORARY ENEMY)
-DUMMY_WIDTH :: 30.0
-DUMMY_HEIGHT :: 40.0
-DUMMY_SOURCE_X :: 86.0
-DUMMY_SOURCE_Y :: 84.0
-DUMMY_SOURCE_WIDTH :: 297.0
-DUMMY_SOURCE_HEIGHT :: 475.0
-
 // SORCERER CONSTANTS (Enemy2)
 SORCERER_WIDTH :: 32.0
 SORCERER_HEIGHT :: 40.0
@@ -54,11 +46,8 @@ update_enemy_speed :: proc(enemy: ^Enemy) {
 	enemy.speed = enemy.base_speed * enemy.health / enemy.max_health
 }
 
-// Return the collision-box size for a normal enemy or the dummy.
+// Return the collision-box size for an enemy.
 enemy_size :: proc(enemy: Enemy) -> rl.Vector2 {
-	if enemy.is_dummy {
-		return rl.Vector2{DUMMY_WIDTH, DUMMY_HEIGHT}
-	}
 	if enemy.is_sorcerer {
 		return rl.Vector2{SORCERER_WIDTH, SORCERER_HEIGHT}
 	}
@@ -88,7 +77,7 @@ damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 	if !enemy.is_sorcerer && math.abs(hit_direction_x) > 0.1 {
 		enemy.knockback_velocity.x = (1 if hit_direction_x > 0 else -1) * ENEMY_KNOCKBACK_SPEED
 	}
-	if enemy.is_dummy || enemy.state == .DEAD {
+	if enemy.state == .DEAD {
 		return
 	}
 	enemy.health -= damage
@@ -322,12 +311,6 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		enemy.attack_cooldown = max(0, enemy.attack_cooldown - delta_time)
 		enemy.jump_cooldown = max(0, enemy.jump_cooldown - delta_time)
 
-		if enemy.is_dummy {
-			enemy.position.x += enemy.knockback_velocity.x * delta_time
-			enemy.knockback_velocity.x *= max(0, 1 - ENEMY_KNOCKBACK_DAMPING * delta_time)
-			enemy.position.x = clamp(enemy.position.x, enemy.left_bound, enemy.right_bound)
-			continue
-		}
 		if enemy.is_sorcerer {
 			if update_sorcerer_enemy(game, enemy, delta_time) {
 				ordered_remove(&game.enemies, enemy_index)
@@ -565,8 +548,8 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			enemy.position.x = 0
 			enemy.patrol_direction = 1
 			enemy.knockback_velocity.x = max(0, enemy.knockback_velocity.x)
-		} else if enemy.position.x > f32(WINDOW_WIDTH)-ENEMY_WIDTH {
-			enemy.position.x = f32(WINDOW_WIDTH) - ENEMY_WIDTH
+		} else if enemy.position.x > game.level_size.x-ENEMY_WIDTH {
+			enemy.position.x = game.level_size.x - ENEMY_WIDTH
 			enemy.patrol_direction = -1
 			enemy.knockback_velocity.x = min(0, enemy.knockback_velocity.x)
 		}

@@ -76,3 +76,81 @@ test_shotgun_projectiles_pass_platforms_but_stop_at_walls :: proc(t: ^testing.T)
 	update_projectiles(&game, 0.2)
 	testing.expect_value(t, len(game.projectiles), 0)
 }
+
+@(test)
+test_shotgun_projectiles_use_active_level_bounds :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{1200, 800}},
+		level_size = rl.Vector2{1472, 1040},
+		walls = make([dynamic]Solid_Wall),
+		projectiles = make([dynamic]Projectile),
+		impacts = make([dynamic]Impact_Effect),
+	}
+	defer delete(game.walls)
+	defer delete(game.projectiles)
+	defer delete(game.impacts)
+
+	append(&game.projectiles, Projectile{
+		position = rl.Vector2{950, 600},
+		velocity = rl.Vector2{100, 0},
+		radius = 2,
+	})
+	update_projectiles(&game, 0.2)
+	testing.expect_value(t, len(game.projectiles), 1)
+	testing.expect_value(t, game.projectiles[0].position.x, 970)
+
+	game.projectiles[0].position = rl.Vector2{1460, 600}
+	update_projectiles(&game, 0.2)
+	testing.expect_value(t, len(game.projectiles), 0)
+}
+
+@(test)
+test_spikes_damage_player_once_per_cooldown :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{0, 10}, health = 3},
+		spikes = make([dynamic]Spike_Hazard),
+	}
+	defer delete(game.spikes)
+	append(&game.spikes, Spike_Hazard{
+		position = rl.Vector2{30, 10},
+		size = rl.Vector2{16, 16},
+	})
+
+	damage_player_on_spikes(&game)
+	testing.expect_value(t, game.player.health, 3)
+
+	game.player.position.x = 20
+	damage_player_on_spikes(&game)
+	testing.expect_value(t, game.player.health, 2)
+	testing.expect_value(t, game.player.damage_cooldown, 0.6)
+
+	damage_player_on_spikes(&game)
+	testing.expect_value(t, game.player.health, 2)
+}
+
+@(test)
+test_player_drops_through_the_platform_they_stand_on :: proc(t: ^testing.T) {
+	platform := Platform{
+		position = rl.Vector2{0, 100},
+		size = rl.Vector2{100, 16},
+	}
+	game := Game{
+		player = Player{
+			position = rl.Vector2{20, 58},
+			grounded = true,
+		},
+		platforms = make([dynamic]Platform),
+	}
+	defer delete(game.platforms)
+	append(&game.platforms, platform)
+
+	testing.expect(t, start_player_drop_through_platform(&game))
+	testing.expect(t, !game.player.grounded)
+	testing.expect(t, game.player.dropping_through_platform)
+	testing.expect(t, player_ignores_platform(game.player, platform))
+
+	game.player.position.y = 101
+	update_player_platform_drop(&game.player)
+	testing.expect(t, !game.player.dropping_through_platform)
+	testing.expect(t, !player_ignores_platform(game.player, platform))
+}

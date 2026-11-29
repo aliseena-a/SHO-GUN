@@ -27,6 +27,66 @@ GRAVITY :: 1200.0
 JUMP_SPEED :: 520.0
 RECOIL_HORIZONTAL_DAMPING :: 5.0
 
+// Damage the player once per invulnerability window while touching spikes.
+damage_player_on_spikes :: proc(game: ^Game) {
+	if game.player.damage_cooldown > 0 {
+		return
+	}
+	player_rect := rl.Rectangle{
+		game.player.position.x,
+		game.player.position.y,
+		f32(PLAYER_WIDTH),
+		f32(PLAYER_HEIGHT),
+	}
+	for spike in game.spikes {
+		spike_rect := rl.Rectangle{
+			spike.position.x,
+			spike.position.y,
+			spike.size.x,
+			spike.size.y,
+		}
+		if rl.CheckCollisionRecs(player_rect, spike_rect) {
+			game.player.health = max(0, game.player.health - 1)
+			game.player.damage_cooldown = 0.6
+			trigger_screen_shake(game, 4)
+			return
+		}
+	}
+}
+
+start_player_drop_through_platform :: proc(game: ^Game) -> bool {
+	if !game.player.grounded {
+		return false
+	}
+
+	player_bottom := game.player.position.y + f32(PLAYER_HEIGHT)
+	for platform in game.platforms {
+		overlaps_horizontally :=
+			game.player.position.x + f32(PLAYER_WIDTH) > platform.position.x &&
+			game.player.position.x < platform.position.x + platform.size.x
+		is_standing_on_platform := abs(player_bottom - platform.position.y) <= 1.5
+		if overlaps_horizontally && is_standing_on_platform {
+			game.player.dropping_through_platform = true
+			game.player.drop_through_platform_y = platform.position.y
+			game.player.grounded = false
+			return true
+		}
+	}
+	return false
+}
+
+player_ignores_platform :: proc(player: Player, platform: Platform) -> bool {
+	return player.dropping_through_platform &&
+		player.drop_through_platform_y == platform.position.y
+}
+
+update_player_platform_drop :: proc(player: ^Player) {
+	if player.dropping_through_platform &&
+	   player.position.y > player.drop_through_platform_y {
+		player.dropping_through_platform = false
+	}
+}
+
 // Apply player input, recoil, gravity, platform landing, and screen limits.
 update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_right: bool) {
 	horizontal_delta := f32(0)
@@ -62,6 +122,9 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 		}
 	}
 
+	if rl.IsKeyPressed(.S) || rl.IsKeyPressed(.DOWN) {
+		start_player_drop_through_platform(game)
+	}
 	if game.player.grounded && (rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP)) {
 		game.player.velocity.y = -JUMP_SPEED
 		game.player.grounded = false
@@ -105,7 +168,8 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 		overlaps_horizontally :=
 			game.player.position.x + f32(PLAYER_WIDTH) > platform.position.x &&
 			game.player.position.x < platform.position.x + platform.size.x
-		if overlaps_horizontally &&
+		if !player_ignores_platform(game.player, platform) &&
+		   overlaps_horizontally &&
 		   game.player.velocity.y >= 0 &&
 		   previous_bottom <= platform.position.y &&
 		   player_bottom >= platform.position.y {
@@ -114,6 +178,7 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 			game.player.grounded = true
 		}
 	}
+	update_player_platform_drop(&game.player)
 
 	// Keep player within window bounds
 	if game.player.position.x < 0 {
@@ -122,8 +187,9 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 			game.player.velocity.x = 0
 		}
 	}
-	if game.player.position.x > f32(WINDOW_WIDTH - PLAYER_WIDTH) {
-		game.player.position.x = f32(WINDOW_WIDTH - PLAYER_WIDTH)
+	max_player_x := max(0, game.level_size.x - f32(PLAYER_WIDTH))
+	if game.player.position.x > max_player_x {
+		game.player.position.x = max_player_x
 		if game.player.velocity.x > 0 {
 			game.player.velocity.x = 0
 		}
