@@ -131,6 +131,54 @@ draw_sorcerer :: proc(game: Game, enemy: Enemy) {
 
 // Choose the Knight strip and align the sprite to its feet.
 draw_enemy :: proc(game: Game, enemy: Enemy) {
+	if enemy.is_gollux {
+		texture := game.gollux_animations.idle
+		switch enemy.state {
+		case .IDLE:
+			texture = game.gollux_animations.idle
+		case .PATROL, .CHASE:
+			texture = game.gollux_animations.move
+		case .ATTACK:
+			texture = game.gollux_animations.attack
+		case .HURT, .DEAD:
+			texture = game.gollux_animations.hit
+		}
+		if texture.id == 0 {
+			rl.DrawRectangleRec(
+				rl.Rectangle{enemy.position.x, enemy.position.y, GOLLUX_WIDTH, GOLLUX_HEIGHT},
+				rl.BROWN,
+			)
+			return
+		}
+		frame := max(0, enemy.animation_frame)
+		if enemy.state == .DEAD {
+			frame = GOLLUX_HIT_FRAME_COUNT - 1
+		} else if enemy.state == .IDLE {
+			frame = int(enemy.animation_time * GOLLUX_IDLE_FPS) % GOLLUX_IDLE_FRAME_COUNT
+		}
+		source := gollux_animation_source(enemy.state, frame)
+		if enemy.patrol_direction < 0 {
+			source.width = -source.width
+		}
+		tint := rl.WHITE
+		if enemy.hit_flash_timer > 0 {
+			tint = rl.Color{255, 205, 160, 255}
+		}
+		rl.DrawTexturePro(
+			texture,
+			source,
+			rl.Rectangle{
+				enemy.position.x + GOLLUX_WIDTH / 2 - GOLLUX_RENDER_SIZE / 2,
+				enemy.position.y + GOLLUX_HEIGHT - GOLLUX_RENDER_SIZE,
+				GOLLUX_RENDER_SIZE,
+				GOLLUX_RENDER_SIZE,
+			},
+			rl.Vector2{},
+			0,
+			tint,
+		)
+		return
+	}
 	if enemy.is_sorcerer {
 		if game.sorcerer_texture.id != 0 {
 			draw_sorcerer(game, enemy)
@@ -346,6 +394,47 @@ draw_debug_overlay :: proc(game: Game) {
 	rl.DrawText(line3, x, y + line_height * 2, font_size, rl.RAYWHITE)
 }
 
+draw_player_health_ui :: proc(game: Game) {
+	scale := screen_scale()
+	icon_size := 40 * scale
+	health_size := 28 * scale
+	shake_x := game.health_ui_shake_offset.x * scale
+	shake_y := game.health_ui_shake_offset.y * scale
+	icon_x := 16 * scale + shake_x
+	icon_y := f32(rl.GetRenderHeight()) - 16 * scale - icon_size + shake_y
+
+	if game.player_icon_texture.id != 0 {
+		rl.DrawTexturePro(
+			game.player_icon_texture,
+			rl.Rectangle{f32(player_health_icon_frame(game.player.health) * 16), 0, 16, 16},
+			rl.Rectangle{icon_x, icon_y, icon_size, icon_size},
+			rl.Vector2{},
+			0,
+			rl.WHITE,
+		)
+	}
+
+	health_tint := rl.WHITE
+	if game.player.health == 1 && int(game.health_ui_time * 8) % 2 == 0 {
+		health_tint = rl.Color{255, 255, 255, 0}
+	}
+	health_y := icon_y + (icon_size - health_size) / 2
+	health_start_x := icon_x + icon_size + 10 * scale
+	for health_index in 0..<max(0, game.player.health) {
+		health_x := health_start_x + f32(health_index) * (health_size + 5 * scale)
+		if game.player_health_texture.id != 0 {
+			rl.DrawTexturePro(
+				game.player_health_texture,
+				rl.Rectangle{0, 0, 16, 16},
+				rl.Rectangle{health_x, health_y, health_size, health_size},
+				rl.Vector2{},
+				0,
+				health_tint,
+			)
+		}
+	}
+}
+
 // Draw the current screen, including the world when gameplay is active.
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
@@ -477,18 +566,6 @@ render_game :: proc(game: Game) {
 			)
 		}
 
-		player_health_text := fmt.ctprintf("Health = {}", game.player.health)
-		player_health_text_x :=
-			i32(game.player.position.x + f32(PLAYER_WIDTH) / 2) -
-			rl.MeasureText(player_health_text, 18) / 2
-		rl.DrawText(
-			player_health_text,
-			player_health_text_x,
-			i32(game.player.position.y) - 22,
-			18,
-			rl.RAYWHITE,
-		)
-
 		shotgun_anchor := rl.Vector2{
 			game.player.position.x + f32(PLAYER_WIDTH) / 2,
 			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
@@ -566,7 +643,7 @@ render_game :: proc(game: Game) {
 					i32(enemy.position.x + enemy_dimensions.x / 2) -
 					rl.MeasureText(health_text, 18) / 2
 				rl.DrawText(health_text, health_text_x, i32(enemy.position.y) - 42, 18, rl.RAYWHITE)
-				if !enemy.is_sorcerer {
+				if !enemy.is_sorcerer && !enemy.is_gollux {
 					speed_text := fmt.ctprintf("Speed = {:.1f}", enemy.speed)
 					speed_text_x :=
 						i32(enemy.position.x + enemy_dimensions.x / 2) -
@@ -580,6 +657,7 @@ render_game :: proc(game: Game) {
 		}
 
 		rl.EndMode2D()
+		draw_player_health_ui(game)
 	}
 	if game.debug_mode {
 		draw_debug_overlay(game)

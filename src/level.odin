@@ -343,6 +343,7 @@ load_ldtk_level :: proc(
 	clear(&game.spike_tiles)
 	clear(&game.enemy_spawn_points)
 	clear(&game.sorcerer_spawn_points)
+	clear(&game.gollux_spawn_points)
 	for layer_value in layers {
 		layer_name, name_ok := ldtk_string_field(layer_value, "__identifier")
 		if !name_ok {
@@ -446,6 +447,11 @@ load_ldtk_level :: proc(
 					append(&game.enemy_spawn_points, rl.Vector2{position.x, position.y - ENEMY_HEIGHT})
 				case "Enemy2":
 					append(&game.sorcerer_spawn_points, rl.Vector2{position.x, position.y - SORCERER_HEIGHT})
+				case "Enemy3":
+					append(&game.gollux_spawn_points, rl.Vector2{
+						position.x,
+						position.y - GOLLUX_HEIGHT,
+					})
 				case "Portal":
 					width, width_ok := ldtk_int_field(entity_value, "width")
 					height, height_ok := ldtk_int_field(entity_value, "height")

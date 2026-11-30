@@ -20,6 +20,9 @@ reset_level :: proc(game: ^Game) {
 	game.player.dropping_through_platform = false
 	game.player.drop_through_platform_y = 0
 	game.player.damage_cooldown = 0
+	game.health_ui_shake_timer = 0
+	game.health_ui_shake_strength = 0
+	game.health_ui_shake_offset = {}
 	game.player.animation_time = 0
 	game.player.jump_start_timer = 0
 	game.player.animation_row = 0
@@ -78,10 +81,40 @@ reset_level :: proc(game: ^Game) {
 			right_bound = spawn.x,
 		})
 	}
+	for spawn in game.gollux_spawn_points {
+		append(&game.enemies, Enemy{
+			position = spawn,
+			speed = game.balance.gollux_speed,
+			base_speed = game.balance.gollux_speed,
+			health = game.balance.gollux_health,
+			max_health = game.balance.gollux_health,
+			is_gollux = true,
+			state = .IDLE,
+			patrol_direction = 1,
+			left_bound = spawn.x,
+			right_bound = spawn.x,
+		})
+	}
 }
 
 // Handle menu/game state input and call the focused gameplay update systems.
 update_game :: proc(game: ^Game, delta_time: f32) {
+	game.health_ui_time += delta_time
+	if game.health_ui_shake_timer > 0 {
+		game.health_ui_shake_timer = max(0, game.health_ui_shake_timer - delta_time)
+		if game.health_ui_shake_timer > 0 {
+			shake_magnitude := i32(max(1, int(game.health_ui_shake_strength *
+				game.health_ui_shake_timer / PLAYER_HEALTH_UI_SHAKE_DURATION)))
+			game.health_ui_shake_offset = rl.Vector2{
+				f32(rl.GetRandomValue(-shake_magnitude, shake_magnitude)),
+				f32(rl.GetRandomValue(-shake_magnitude, shake_magnitude)),
+			}
+		} else {
+			game.health_ui_shake_strength = 0
+			game.health_ui_shake_offset = {}
+		}
+	}
+
 	if rl.IsKeyPressed(.F3) {
 		game.debug_mode = !game.debug_mode
 	}

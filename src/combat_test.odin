@@ -129,6 +129,28 @@ test_spikes_damage_player_once_per_cooldown :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_player_damage_starts_health_ui_shake :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{health = 3},
+	}
+
+	damage_player(&game, 1)
+	testing.expect_value(t, game.player.health, 2)
+	testing.expect_value(t, game.health_ui_shake_timer, PLAYER_HEALTH_UI_SHAKE_DURATION)
+
+	damage_player(&game, 0)
+	testing.expect_value(t, game.player.health, 2)
+}
+
+@(test)
+test_player_health_icon_uses_health_state_frame :: proc(t: ^testing.T) {
+	testing.expect_value(t, player_health_icon_frame(3), 0)
+	testing.expect_value(t, player_health_icon_frame(2), 1)
+	testing.expect_value(t, player_health_icon_frame(1), 2)
+	testing.expect_value(t, player_health_icon_frame(0), 3)
+}
+
+@(test)
 test_player_drops_through_the_platform_they_stand_on :: proc(t: ^testing.T) {
 	platform := Platform{
 		position = rl.Vector2{0, 100},

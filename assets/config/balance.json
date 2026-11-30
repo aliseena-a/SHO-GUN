@@ -1,5 +1,5 @@
 {
-  "player_health": 10,
+  "player_health": 3,
   "player_speed": 260,
   "knight_health": 6,
   "knight_speed": 65,
@@ -16,6 +16,11 @@
   "knight_attack_damage": 1,
   "knight_attack_cooldown": 0.75,
   "knight_spawn_idle_duration": 0.8,
+  "gollux_health": 12,
+  "gollux_speed": 24,
+  "gollux_detection_range": 300,
+  "gollux_attack_range": 56,
+  "gollux_attack_cooldown": 3.5,
   "sorcerer_health": 6,
   "sorcerer_detection_range": 300,
   "sorcerer_detection_vertical_range": 300,

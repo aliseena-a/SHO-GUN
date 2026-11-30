@@ -62,7 +62,10 @@ validate_balance_settings :: proc(settings: Balance_Settings) -> bool { // makin
 	   settings.knight_jump_speed <= 0 || settings.knight_jump_cooldown < 0 ||
 	   settings.knight_jump_reaction_delay < 0 || settings.knight_drop_threshold < 0 ||
 	   settings.knight_attack_damage < 0 || settings.knight_attack_cooldown < 0 ||
-	   settings.knight_spawn_idle_duration < 0 || settings.sorcerer_health <= 0 ||
+	   settings.knight_spawn_idle_duration < 0 || settings.gollux_health <= 0 ||
+	   settings.gollux_speed <= 0 || settings.gollux_detection_range <= 0 ||
+	   settings.gollux_attack_range <= 0 || settings.gollux_attack_cooldown < 0 ||
+	   settings.sorcerer_health <= 0 ||
 	   settings.sorcerer_detection_range <= 0 || settings.sorcerer_detection_vertical_range <= 0 ||
 	   settings.sorcerer_retreat_speed < 0 || settings.sorcerer_startup_delay < 0 ||
 	   settings.sorcerer_attack_cooldown < 0 ||
@@ -123,6 +126,11 @@ load_balance_settings :: proc(settings: ^Balance_Settings, path: string) -> bool
 	   !balance_read_int(root, "knight_attack_damage", &settings.knight_attack_damage) ||
 	   !balance_read_float(root, "knight_attack_cooldown", &settings.knight_attack_cooldown) ||
 	   !balance_read_float(root, "knight_spawn_idle_duration", &settings.knight_spawn_idle_duration) ||
+	   !balance_read_float(root, "gollux_health", &settings.gollux_health) ||
+	   !balance_read_float(root, "gollux_speed", &settings.gollux_speed) ||
+	   !balance_read_float(root, "gollux_detection_range", &settings.gollux_detection_range) ||
+	   !balance_read_float(root, "gollux_attack_range", &settings.gollux_attack_range) ||
+	   !balance_read_float(root, "gollux_attack_cooldown", &settings.gollux_attack_cooldown) ||
 	   !balance_read_float(root, "sorcerer_health", &settings.sorcerer_health) ||
 	   !balance_read_float(root, "sorcerer_detection_range", &settings.sorcerer_detection_range) ||
 	   !balance_read_float(root, "sorcerer_detection_vertical_range", &settings.sorcerer_detection_vertical_range) ||

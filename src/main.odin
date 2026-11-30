@@ -23,6 +23,7 @@ main :: proc() {
 		portals = make([dynamic]Level_Portal),
 		enemy_spawn_points = make([dynamic]rl.Vector2),
 		sorcerer_spawn_points = make([dynamic]rl.Vector2),
+		gollux_spawn_points = make([dynamic]rl.Vector2),
 		walls = make([dynamic]Solid_Wall),
 		spikes = make([dynamic]Spike_Hazard),
 	}
@@ -39,6 +40,7 @@ main :: proc() {
 	defer delete(game.portals)
 	defer delete(game.enemy_spawn_points)
 	defer delete(game.sorcerer_spawn_points)
+	defer delete(game.gollux_spawn_points)
 	defer delete(game.sorcerer_orbs)
 
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "SHO-GUN")
@@ -64,6 +66,10 @@ main :: proc() {
 	defer rl.UnloadTexture(game.regular_slash_texture)
 	game.group_slash_texture = rl.LoadTexture("../assets/art/Sword Slashes/White Group Slashes/WhiteGroupSlash_spritesheet.png")
 	defer rl.UnloadTexture(game.group_slash_texture)
+	game.player_icon_texture = rl.LoadTexture("../assets/art/my_art/PlayerHealth/PlayerIconSprite.png")
+	defer rl.UnloadTexture(game.player_icon_texture)
+	game.player_health_texture = rl.LoadTexture("../assets/art/my_art/PlayerHealth/PlayerHealth.png")
+	defer rl.UnloadTexture(game.player_health_texture)
 	game.enemy_animations.idle = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightIdle_strip.png")
 	defer rl.UnloadTexture(game.enemy_animations.idle)
 	game.enemy_animations.run = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightRun_strip.png")
@@ -72,6 +78,14 @@ main :: proc() {
 	defer rl.UnloadTexture(game.enemy_animations.attack)
 	game.enemy_animations.death = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightDeath_strip.png")
 	defer rl.UnloadTexture(game.enemy_animations.death)
+	game.gollux_animations.idle = rl.LoadTexture("../assets/art/gollux/gollux_idle.png")
+	defer rl.UnloadTexture(game.gollux_animations.idle)
+	game.gollux_animations.move = rl.LoadTexture("../assets/art/gollux/gollux_move.png")
+	defer rl.UnloadTexture(game.gollux_animations.move)
+	game.gollux_animations.attack = rl.LoadTexture("../assets/art/gollux/gollux_attack_B.png")
+	defer rl.UnloadTexture(game.gollux_animations.attack)
+	game.gollux_animations.hit = rl.LoadTexture("../assets/art/gollux/gollux_hit.png")
+	defer rl.UnloadTexture(game.gollux_animations.hit)
 	game.sorcerer_texture = rl.LoadTexture("../assets/art/sorcerer_villain/sorcerer_villain_transparent.png")
 	defer rl.UnloadTexture(game.sorcerer_texture)
 	game.sorcerer_orb_texture = rl.LoadTexture("../assets/art/Fire Pixel Bullet 16x16/All_Fire_Bullet_Pixel_16x16_01.png")
@@ -97,10 +111,16 @@ main :: proc() {
 		game.light_slash_texture.id != 0 &&
 		game.regular_slash_texture.id != 0 &&
 		game.group_slash_texture.id != 0 &&
+		game.player_icon_texture.id != 0 &&
+		game.player_health_texture.id != 0 &&
 		game.enemy_animations.idle.id != 0 &&
 		game.enemy_animations.run.id != 0 &&
 		game.enemy_animations.attack.id != 0 &&
 		game.enemy_animations.death.id != 0 &&
+		game.gollux_animations.idle.id != 0 &&
+		game.gollux_animations.move.id != 0 &&
+		game.gollux_animations.attack.id != 0 &&
+		game.gollux_animations.hit.id != 0 &&
 		game.sorcerer_texture.id != 0 &&
 		game.sorcerer_orb_texture.id != 0 &&
 		game.level_background_texture.id != 0 &&

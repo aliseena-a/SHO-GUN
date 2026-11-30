@@ -26,6 +26,20 @@ PLAYER_RUN_SPEED_THRESHOLD :: 90.0
 GRAVITY :: 1200.0
 JUMP_SPEED :: 520.0
 RECOIL_HORIZONTAL_DAMPING :: 5.0
+PLAYER_HEALTH_UI_SHAKE_DURATION :: 0.28
+
+player_health_icon_frame :: proc(health: int) -> int {
+	return min(3, max(0, 3 - health))
+}
+
+damage_player :: proc(game: ^Game, damage: int) {
+	if damage <= 0 {
+		return
+	}
+	game.player.health = max(0, game.player.health - damage)
+	game.health_ui_shake_timer = PLAYER_HEALTH_UI_SHAKE_DURATION
+	game.health_ui_shake_strength = 5
+}
 
 // Damage the player once per invulnerability window while touching spikes.
 damage_player_on_spikes :: proc(game: ^Game) {
@@ -46,7 +60,7 @@ damage_player_on_spikes :: proc(game: ^Game) {
 			spike.size.y,
 		}
 		if rl.CheckCollisionRecs(player_rect, spike_rect) {
-			game.player.health = max(0, game.player.health - 1)
+			damage_player(game, 1)
 			game.player.damage_cooldown = 0.6
 			trigger_screen_shake(game, 4)
 			return
@@ -87,6 +101,30 @@ update_player_platform_drop :: proc(player: ^Player) {
 	}
 }
 
+resolve_player_gollux_horizontal_collisions :: proc(game: ^Game, horizontal_delta: f32) {
+	for enemy in game.enemies {
+		if !enemy.is_gollux || enemy.state == .DEAD {
+			continue
+		}
+		size := enemy_size(enemy)
+		overlaps_y :=
+			game.player.position.y + f32(PLAYER_HEIGHT) > enemy.position.y &&
+			game.player.position.y < enemy.position.y + size.y
+		overlaps_x :=
+			game.player.position.x + f32(PLAYER_WIDTH) > enemy.position.x &&
+			game.player.position.x < enemy.position.x + size.x
+		if overlaps_x && overlaps_y {
+			if horizontal_delta > 0 {
+				game.player.position.x = enemy.position.x - f32(PLAYER_WIDTH)
+				game.player.velocity.x = 0
+			} else if horizontal_delta < 0 {
+				game.player.position.x = enemy.position.x + size.x
+				game.player.velocity.x = 0
+			}
+		}
+	}
+}
+
 // Apply player input, recoil, gravity, platform landing, and screen limits.
 update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_right: bool) {
 	horizontal_delta := f32(0)
@@ -121,6 +159,7 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 			}
 		}
 	}
+	resolve_player_gollux_horizontal_collisions(game, horizontal_delta)
 
 	if rl.IsKeyPressed(.S) || rl.IsKeyPressed(.DOWN) {
 		start_player_drop_through_platform(game)
@@ -157,6 +196,29 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 		          previous_y >= wall.position.y + wall.size.y &&
 		          game.player.position.y <= wall.position.y + wall.size.y {
 			game.player.position.y = wall.position.y + wall.size.y
+			game.player.velocity.y = 0
+		}
+	}
+
+	for enemy in game.enemies {
+		if !enemy.is_gollux || enemy.state == .DEAD {
+			continue
+		}
+		size := enemy_size(enemy)
+		player_right := game.player.position.x + f32(PLAYER_WIDTH)
+		enemy_right := enemy.position.x + size.x
+		overlaps_x := player_right > enemy.position.x && game.player.position.x < enemy_right
+		player_bottom := game.player.position.y + f32(PLAYER_HEIGHT)
+		previous_bottom := previous_y + f32(PLAYER_HEIGHT)
+		if overlaps_x && game.player.velocity.y >= 0 &&
+		   previous_bottom <= enemy.position.y && player_bottom >= enemy.position.y {
+			game.player.position.y = enemy.position.y - f32(PLAYER_HEIGHT)
+			game.player.velocity.y = 0
+			game.player.grounded = true
+		} else if overlaps_x && game.player.velocity.y < 0 &&
+		          previous_y >= enemy.position.y + size.y &&
+		          game.player.position.y <= enemy.position.y + size.y {
+			game.player.position.y = enemy.position.y + size.y
 			game.player.velocity.y = 0
 		}
 	}

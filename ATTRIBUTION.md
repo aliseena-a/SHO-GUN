@@ -24,7 +24,8 @@ All third-party assets, code, and tools used in this project that were not creat
 | Sword Slash | https://spikerman.itch.io/sword-slashes | SpikerMan  | ** | 
 | Pixel Fantasy Caves | https://szadiart.itch.io/pixel-fantasy-caves | Szadi art | ** |
 | Spikes | https://omniclause.itch.io/spikes | Omniclause | ** |
-
+| Bosses - Gollux | https://admurin.itch.io/bosses-gollux | Admurin | ** |
+| Free Rotating Key - Animated Pixel Art | https://frakassets.itch.io/free-rotating-key | frakassets | ** |
 
 ## Audio 
 *No external audio assets used yet — TBD as assets are sourced.*

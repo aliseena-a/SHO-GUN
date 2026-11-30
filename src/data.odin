@@ -27,6 +27,7 @@ Enemy :: struct {
 	health:   f32,
 	max_health: f32,
 	is_sorcerer: bool,
+	is_gollux: bool,
 	state: Enemy_State,
 	previous_state: Enemy_State,
 	state_timer: f32,
@@ -62,6 +63,13 @@ Enemy_Animations :: struct {
 	run: rl.Texture2D,
 	attack: rl.Texture2D,
 	death: rl.Texture2D,
+}
+
+Gollux_Animations :: struct {
+	idle: rl.Texture2D,
+	move: rl.Texture2D,
+	attack: rl.Texture2D,
+	hit: rl.Texture2D,
 }
 
 // Shared projectile, impact, and platform data.
@@ -168,6 +176,11 @@ Balance_Settings :: struct {
 	knight_attack_damage: int,
 	knight_attack_cooldown: f32,
 	knight_spawn_idle_duration: f32,
+	gollux_health: f32,
+	gollux_speed: f32,
+	gollux_detection_range: f32,
+	gollux_attack_range: f32,
+	gollux_attack_cooldown: f32,
 	sorcerer_health: f32,
 	sorcerer_detection_range: f32,
 	sorcerer_detection_vertical_range: f32,
@@ -214,6 +227,7 @@ Game :: struct {
 	shotgun:   Shotgun,
 	weapon_mode: Weapon_Mode,
 	enemy_animations: Enemy_Animations,
+	gollux_animations: Gollux_Animations,
 	sorcerer_texture: rl.Texture2D,
 	sorcerer_orb_texture: rl.Texture2D,
 	light_slash_texture: rl.Texture2D,
@@ -235,6 +249,12 @@ Game :: struct {
 	left_click_pending: bool,
 	group_slash_held: bool,
 	impact_texture: rl.Texture2D,
+	player_icon_texture: rl.Texture2D,
+	player_health_texture: rl.Texture2D,
+	health_ui_time: f32,
+	health_ui_shake_timer: f32,
+	health_ui_shake_strength: f32,
+	health_ui_shake_offset: rl.Vector2,
 	level_background_texture: rl.Texture2D,
 	level_background: Level_Background,
 	level_size: rl.Vector2,
@@ -249,6 +269,7 @@ Game :: struct {
 	player_spawn: rl.Vector2,
 	enemy_spawn_points: [dynamic]rl.Vector2,
 	sorcerer_spawn_points: [dynamic]rl.Vector2,
+	gollux_spawn_points: [dynamic]rl.Vector2,
 	projectiles: [dynamic]Projectile,
 	sorcerer_orbs: [dynamic]Sorcerer_Orb,
 	impacts:   [dynamic]Impact_Effect,

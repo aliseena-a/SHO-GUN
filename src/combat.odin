@@ -215,7 +215,7 @@ update_sorcerer_orbs :: proc(game: ^Game, delta_time: f32) {
 			}
 			if rl.CheckCollisionRecs(orb_rect, player_rect) {
 				if game.player.damage_cooldown <= 0 {
-					game.player.health = max(0, game.player.health - game.balance.sorcerer_orb_damage)
+					damage_player(game, game.balance.sorcerer_orb_damage)
 					game.player.damage_cooldown = 0.6
 					trigger_screen_shake(game, 4)
 				}

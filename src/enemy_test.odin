@@ -97,3 +97,103 @@ test_sorcerer_gravity_platform_edge_and_cast_pause :: proc(t: ^testing.T) {
 	testing.expect_value(t, enemy.position.x, position_before_cast)
 	testing.expect_value(t, len(game.sorcerer_orbs), 1)
 }
+
+@(test)
+test_gollux_moves_slowly_and_uses_non_damaging_attack :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{300, 100}, health = 3},
+		level_size = rl.Vector2{960, 540},
+		balance = Balance_Settings{
+			gollux_health = 12,
+			gollux_speed = 20,
+			gollux_detection_range = 300,
+			gollux_attack_range = 50,
+			gollux_attack_cooldown = 3,
+		},
+		walls = make([dynamic]Solid_Wall),
+		platforms = make([dynamic]Platform),
+	}
+	defer delete(game.walls)
+	defer delete(game.platforms)
+
+	enemy := Enemy{
+		position = rl.Vector2{100, 100},
+		health = 12,
+		max_health = 12,
+		is_gollux = true,
+		state = .IDLE,
+	}
+	update_gollux_enemy(&game, &enemy, 0.5)
+	testing.expect_value(t, enemy.position.x, 110)
+	testing.expect_value(t, game.player.health, 3)
+
+	game.player.position.x = 150
+	enemy.position.x = 100
+	enemy.position.y = 100
+	enemy.attack_cooldown = 0
+	update_gollux_enemy(&game, &enemy, 0.1)
+	testing.expect_value(t, enemy.state, Enemy_State.ATTACK)
+	testing.expect_value(t, game.player.health, 3)
+}
+
+@(test)
+test_gollux_body_blocks_player_without_damage :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{40, 100}, health = 3},
+		enemies = make([dynamic]Enemy),
+	}
+	defer delete(game.enemies)
+	append(&game.enemies, Enemy{
+		position = rl.Vector2{60, 100},
+		is_gollux = true,
+	})
+
+	resolve_player_gollux_horizontal_collisions(&game, 10)
+	testing.expect_value(t, game.player.position.x, 30)
+	testing.expect_value(t, game.player.health, 3)
+}
+
+@(test)
+test_gollux_chase_animation_does_not_toggle_near_stop_distance :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{174, 100}},
+		level_size = rl.Vector2{960, 540},
+		balance = Balance_Settings{
+			gollux_speed = 20,
+			gollux_detection_range = 300,
+			gollux_attack_range = 56,
+			gollux_attack_cooldown = 10,
+		},
+		walls = make([dynamic]Solid_Wall),
+		platforms = make([dynamic]Platform),
+	}
+	defer delete(game.walls)
+	defer delete(game.platforms)
+
+	enemy := Enemy{
+		position = rl.Vector2{100, 100},
+		state = .IDLE,
+		attack_cooldown = 10,
+		patrol_direction = -1,
+	}
+	update_gollux_enemy(&game, &enemy, 0.1)
+	testing.expect_value(t, enemy.state, Enemy_State.CHASE)
+	testing.expect_value(t, enemy.patrol_direction, 1)
+
+	game.player.position.x = 160
+	update_gollux_enemy(&game, &enemy, 0.1)
+	testing.expect_value(t, enemy.state, Enemy_State.CHASE)
+}
+
+@(test)
+test_gollux_animation_frames_skip_transparent_sheet_padding :: proc(t: ^testing.T) {
+	move_frame := gollux_animation_source(.CHASE, 1)
+	testing.expect_value(t, move_frame.x, 512)
+	testing.expect_value(t, move_frame.width, 128)
+
+	attack_frame := gollux_animation_source(.ATTACK, 18)
+	testing.expect_value(t, attack_frame.x, 7040)
+
+	hit_frame := gollux_animation_source(.HURT, 3)
+	testing.expect_value(t, hit_frame.x, 1280)
+}
