@@ -7,6 +7,10 @@ import os "core:os"
 import rl "vendor:raylib"
 
 LEVEL_PROJECT_PATH :: "../assets/levels/world.ldtk"
+BOSS_DESTINATION_LEVEL :: 5
+BOSS_LOCATION_SPAWN_DESTINATION :: -2
+BOSS_FADE_DURATION :: 0.5
+BOSS_BLACK_HOLD_DURATION :: 3.0
 
 ldtk_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	object, ok := value.(json.Object)
@@ -115,6 +119,24 @@ ldtk_pair_field :: proc(value: json.Value, key: string) -> (int, int, bool) {
 	return x, y, x_ok && y_ok
 }
 
+ldtk_entity_bounds :: proc(
+	entity: json.Value,
+	x, y, offset_x, offset_y: int,
+) -> (rl.Rectangle, bool) {
+	width, width_ok := ldtk_int_field(entity, "width")
+	height, height_ok := ldtk_int_field(entity, "height")
+	pivot_x, pivot_y, pivot_ok := ldtk_float_pair_field(entity, "__pivot")
+	if !width_ok || !height_ok || !pivot_ok {
+		return {}, false
+	}
+	return rl.Rectangle{
+		f32(x + offset_x) - f32(width) * pivot_x,
+		f32(y + offset_y) - f32(height) * pivot_y,
+		f32(width),
+		f32(height),
+	}, true
+}
+
 ldtk_load_error :: proc(message: string) -> bool {
 	fmt.eprintln("LDtk level load failed:", message)
 	return false
@@ -187,6 +209,9 @@ ldtk_find_spawn :: proc(
 			}
 			position := rl.Vector2{f32(x + offset_x), f32(y + offset_y)}
 			if entity_name == "PlayerSpawn" {
+				position.y -= f32(PLAYER_HEIGHT)
+			} else if entity_name == "Boss_Location" {
+				position.x -= f32(PLAYER_WIDTH) / 2
 				position.y -= f32(PLAYER_HEIGHT)
 			}
 			return position, true
@@ -297,12 +322,16 @@ load_ldtk_level :: proc(
 		return ldtk_load_error("level is missing its pixel dimensions")
 	}
 	spawn_name := "PlayerSpawn"
-	if spawn_destination >= 0 {
+	if spawn_destination == BOSS_LOCATION_SPAWN_DESTINATION {
+		spawn_name = "Boss_Location"
+	} else if spawn_destination >= 0 {
 		spawn_name = "PlayerStart"
 	}
 	spawn, spawn_found := ldtk_find_spawn(level, spawn_name, spawn_destination)
 	if !spawn_found {
-		if spawn_destination >= 0 {
+		if spawn_destination == BOSS_LOCATION_SPAWN_DESTINATION {
+			return ldtk_load_error("selected boss level needs a Boss_Location entity")
+		} else if spawn_destination >= 0 {
 			return ldtk_load_error(
 				"selected level needs a PlayerStart whose spawn_destination matches the level you came from",
 			)
@@ -344,6 +373,9 @@ load_ldtk_level :: proc(
 	clear(&game.enemy_spawn_points)
 	clear(&game.sorcerer_spawn_points)
 	clear(&game.gollux_spawn_points)
+	game.key_available = false
+	game.boss_entrance_available = false
+	game.boss_location_found = false
 	for layer_value in layers {
 		layer_name, name_ok := ldtk_string_field(layer_value, "__identifier")
 		if !name_ok {
@@ -452,12 +484,42 @@ load_ldtk_level :: proc(
 						position.x,
 						position.y - GOLLUX_HEIGHT,
 					})
+				case "Key":
+					bounds, bounds_ok := ldtk_entity_bounds(
+						entity_value,
+						x,
+						y,
+						offset_x,
+						offset_y,
+					)
+					if !bounds_ok {
+						return ldtk_load_error("Key is missing its bounds or pivot")
+					}
+					game.key_position = rl.Vector2{bounds.x, bounds.y}
+					game.key_size = rl.Vector2{bounds.width, bounds.height}
+					game.key_available = !game.has_key
+				case "Boss_Entrance":
+					bounds, bounds_ok := ldtk_entity_bounds(
+						entity_value,
+						x,
+						y,
+						offset_x,
+						offset_y,
+					)
+					if !bounds_ok {
+						return ldtk_load_error("Boss_Entrance is missing its bounds or pivot")
+					}
+					game.boss_entrance_position = rl.Vector2{bounds.x, bounds.y}
+					game.boss_entrance_size = rl.Vector2{bounds.width, bounds.height}
+					game.boss_entrance_available = true
+				case "Boss_Location":
+					if !game.boss_location_found {
+						game.boss_location = position
+						game.boss_location_found = true
+					}
 				case "Portal":
-					width, width_ok := ldtk_int_field(entity_value, "width")
-					height, height_ok := ldtk_int_field(entity_value, "height")
-					pivot_x, pivot_y, pivot_ok := ldtk_float_pair_field(entity_value, "__pivot")
 					fields_value, fields_found := ldtk_get(entity_value, "fieldInstances")
-					if !width_ok || !height_ok || !pivot_ok || !fields_found {
+					if !fields_found {
 						return ldtk_load_error("Portal is missing its bounds or level_destination field")
 					}
 					fields, fields_ok := fields_value.(json.Array)
@@ -479,12 +541,19 @@ load_ldtk_level :: proc(
 					if !destination_found || destination_index < 0 || destination_index >= len(levels) {
 						return ldtk_load_error("Portal level_destination must be a valid zero-based level index")
 					}
+					bounds, bounds_ok := ldtk_entity_bounds(
+						entity_value,
+						x,
+						y,
+						offset_x,
+						offset_y,
+					)
+					if !bounds_ok {
+						return ldtk_load_error("Portal is missing its bounds or pivot")
+					}
 					append(&game.portals, Level_Portal{
-						position = rl.Vector2{
-							f32(x + offset_x) - f32(width) * pivot_x,
-							f32(y + offset_y) - f32(height) * pivot_y,
-						},
-						size = rl.Vector2{f32(width), f32(height)},
+						position = rl.Vector2{bounds.x, bounds.y},
+						size = rl.Vector2{bounds.width, bounds.height},
 						destination_index = destination_index,
 					})
 				}
@@ -495,8 +564,104 @@ load_ldtk_level :: proc(
 	if len(game.platforms) == 0 && len(game.walls) == 0 {
 		return ldtk_load_error("Wall IntGrid needs at least one solid cell")
 	}
+	if level_index == BOSS_DESTINATION_LEVEL && !game.boss_location_found {
+		return ldtk_load_error("boss destination level is missing its Boss_Location entity")
+	}
 
 	return true
+}
+
+try_collect_key :: proc(game: ^Game) -> bool {
+	if !game.key_available {
+		return false
+	}
+	player_rect := rl.Rectangle{
+		game.player.position.x,
+		game.player.position.y,
+		f32(PLAYER_WIDTH),
+		f32(PLAYER_HEIGHT),
+	}
+	key_rect := rl.Rectangle{
+		game.key_position.x,
+		game.key_position.y,
+		game.key_size.x,
+		game.key_size.y,
+	}
+	if !rl.CheckCollisionRecs(player_rect, key_rect) {
+		return false
+	}
+	game.key_available = false
+	game.has_key = true
+	game.key_animation_time = 0
+	return true
+}
+
+try_begin_boss_entrance_transition :: proc(game: ^Game) -> bool {
+	if !game.has_key || !game.boss_entrance_available ||
+	   game.boss_transition_phase != .NONE {
+		return false
+	}
+	player_rect := rl.Rectangle{
+		game.player.position.x,
+		game.player.position.y,
+		f32(PLAYER_WIDTH),
+		f32(PLAYER_HEIGHT),
+	}
+	entrance_rect := rl.Rectangle{
+		game.boss_entrance_position.x,
+		game.boss_entrance_position.y,
+		game.boss_entrance_size.x,
+		game.boss_entrance_size.y,
+	}
+	if !rl.CheckCollisionRecs(player_rect, entrance_rect) {
+		return false
+	}
+	game.boss_transition_phase = .FADE_OUT
+	game.boss_transition_timer = 0
+	return true
+}
+
+complete_boss_entrance_transition :: proc(game: ^Game, path: string) -> bool {
+	health := game.player.health
+	if !load_ldtk_level(game, path, BOSS_DESTINATION_LEVEL, BOSS_LOCATION_SPAWN_DESTINATION) {
+		return false
+	}
+	if !game.boss_location_found {
+		fmt.eprintln("Boss transition failed: destination has no Boss_Location")
+		return false
+	}
+	reset_level(game)
+	game.player.health = health
+	game.has_key = false
+	game.key_animation_time = 0
+	game.player.velocity = {}
+	game.player.grounded = false
+	return true
+}
+
+advance_boss_entrance_transition :: proc(game: ^Game, path: string, delta_time: f32) {
+	game.boss_transition_timer += delta_time
+	switch game.boss_transition_phase {
+	case .NONE:
+	case .FADE_OUT:
+		if game.boss_transition_timer >= BOSS_FADE_DURATION {
+			game.boss_transition_phase = .BLACK_HOLD
+			game.boss_transition_timer -= BOSS_FADE_DURATION
+		}
+	case .BLACK_HOLD:
+		if game.boss_transition_timer >= BOSS_BLACK_HOLD_DURATION {
+			game.boss_transition_phase = .FADE_IN
+			game.boss_transition_timer = 0
+			if !complete_boss_entrance_transition(game, path) {
+				fmt.eprintln("Boss transition could not complete; returning from the black screen")
+			}
+		}
+	case .FADE_IN:
+		if game.boss_transition_timer >= BOSS_FADE_DURATION {
+			game.boss_transition_phase = .NONE
+			game.boss_transition_timer = 0
+		}
+	}
 }
 
 // Load the level and move the player to its PlayerStart when a portal is touched.

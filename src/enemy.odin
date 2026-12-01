@@ -25,7 +25,7 @@ ENEMY_IDLE_FPS :: 8.0
 ENEMY_RUN_FPS :: 12.0
 ENEMY_ATTACK_FPS :: 24.0
 ENEMY_DEATH_FPS :: 18.0
-ENEMY_RENDER_SCALE :: 1.25
+ENEMY_RENDER_SCALE :: 1.50
 
 // SORCERER CONSTANTS (Enemy2)
 SORCERER_WIDTH :: 32.0
@@ -41,9 +41,10 @@ SORCERER_DEATH_DURATION :: 0.6
 SORCERER_ORB_FRAME_COUNT :: 5
 SORCERER_ORB_ANIMATION_FPS :: 12.0
 
-GOLLUX_WIDTH :: 48.0
-GOLLUX_HEIGHT :: 48.0
-GOLLUX_RENDER_SIZE :: 96.0
+// GOLLUX CONSTANTS (Enemy3)
+GOLLUX_WIDTH :: 85.0
+GOLLUX_HEIGHT :: 85.0
+GOLLUX_RENDER_SIZE :: 160.0
 GOLLUX_IDLE_FRAME_COUNT :: 5
 GOLLUX_MOVE_FRAME_COUNT :: 8
 GOLLUX_ATTACK_FRAME_COUNT :: 19
@@ -54,6 +55,8 @@ GOLLUX_PADDED_FRAME_OFFSET :: 128
 GOLLUX_IDLE_FPS :: 6.0
 GOLLUX_MOVE_FPS :: 8.0
 GOLLUX_ATTACK_FPS :: 8.0
+GOLLUX_ATTACK_HIT_FRAME :: 4
+GOLLUX_ATTACK_DAMAGE :: 1
 GOLLUX_HIT_FPS :: 12.0
 GOLLUX_HURT_DURATION :: 0.3
 GOLLUX_DEATH_DURATION :: 0.8
@@ -85,6 +88,26 @@ gollux_animation_source :: proc(state: Enemy_State, frame: int) -> rl.Rectangle 
 		f32(GOLLUX_IDLE_FRAME_WIDTH),
 		f32(GOLLUX_IDLE_FRAME_WIDTH),
 	}
+}
+
+gollux_player_in_melee_range :: proc(
+	enemy: Enemy,
+	player: Player,
+	attack_range: f32,
+	facing_direction: f32,
+) -> bool {
+	to_player_x :=
+		player.position.x + f32(PLAYER_WIDTH) / 2 -
+		(enemy.position.x + GOLLUX_WIDTH / 2)
+	if math.abs(to_player_x) > attack_range + GOLLUX_WIDTH / 2 {
+		return false
+	}
+	if facing_direction > 0 && to_player_x < 0 ||
+	   facing_direction < 0 && to_player_x > 0 {
+		return false
+	}
+	return enemy.position.y + GOLLUX_HEIGHT > player.position.y &&
+		enemy.position.y < player.position.y + f32(PLAYER_HEIGHT)
 }
 
 // Adjust movement speed to match the enemy's remaining health.
@@ -371,6 +394,19 @@ update_gollux_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool
 			int(enemy.state_timer * GOLLUX_ATTACK_FPS),
 			GOLLUX_ATTACK_FRAME_COUNT - 1,
 		)
+		if !enemy.attack_hit_applied && enemy.animation_frame >= GOLLUX_ATTACK_HIT_FRAME {
+			if gollux_player_in_melee_range(
+				enemy^,
+				game.player,
+				game.balance.gollux_attack_range,
+				enemy.patrol_direction,
+			) && game.player.damage_cooldown <= 0 {
+				damage_player(game, GOLLUX_ATTACK_DAMAGE)
+				game.player.damage_cooldown = 0.6
+				trigger_screen_shake(game, 4)
+			}
+			enemy.attack_hit_applied = true
+		}
 		if enemy.state_timer >= f32(GOLLUX_ATTACK_FRAME_COUNT) / GOLLUX_ATTACK_FPS {
 			enemy.state = .IDLE
 			enemy.state_timer = 0
@@ -398,13 +434,13 @@ update_gollux_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool
 		math.abs(to_player.y) <= detection_range
 	is_attacking := enemy.state == .ATTACK || enemy.state == .HURT
 
-	if !is_attacking && in_range &&
-	   math.abs(to_player.x) <= game.balance.gollux_attack_range &&
-	   math.abs(to_player.y) <= GOLLUX_HEIGHT &&
+	if !is_attacking &&
+	   gollux_player_in_melee_range(enemy^, game.player, game.balance.gollux_attack_range, 0) &&
 	   enemy.attack_cooldown <= 0 {
 		enemy.state = .ATTACK
 		enemy.state_timer = 0
 		enemy.animation_frame = 0
+		enemy.attack_hit_applied = false
 		enemy.patrol_direction = 1 if to_player.x >= 0 else -1
 		is_attacking = true
 	}

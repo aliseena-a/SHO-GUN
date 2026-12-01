@@ -151,6 +151,13 @@ Level_Portal :: struct {
 	destination_index: int,
 }
 
+Boss_Transition_Phase :: enum {
+	NONE,
+	FADE_OUT,
+	BLACK_HOLD,
+	FADE_IN,
+}
+
 Game_State :: enum {
 	TITLE,
 	TUTORIAL,
@@ -251,6 +258,19 @@ Game :: struct {
 	impact_texture: rl.Texture2D,
 	player_icon_texture: rl.Texture2D,
 	player_health_texture: rl.Texture2D,
+	key_texture: rl.Texture2D,
+	key_animation_time: f32,
+	key_position: rl.Vector2,
+	key_size: rl.Vector2,
+	key_available: bool,
+	has_key: bool,
+	boss_entrance_position: rl.Vector2,
+	boss_entrance_size: rl.Vector2,
+	boss_entrance_available: bool,
+	boss_location: rl.Vector2,
+	boss_location_found: bool,
+	boss_transition_phase: Boss_Transition_Phase,
+	boss_transition_timer: f32,
 	health_ui_time: f32,
 	health_ui_shake_timer: f32,
 	health_ui_shake_strength: f32,

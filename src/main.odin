@@ -70,6 +70,8 @@ main :: proc() {
 	defer rl.UnloadTexture(game.player_icon_texture)
 	game.player_health_texture = rl.LoadTexture("../assets/art/my_art/PlayerHealth/PlayerHealth.png")
 	defer rl.UnloadTexture(game.player_health_texture)
+	game.key_texture = rl.LoadTexture("../assets/art/free_rotating_key_frakassets/key_32x32_24f.png")
+	defer rl.UnloadTexture(game.key_texture)
 	game.enemy_animations.idle = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightIdle_strip.png")
 	defer rl.UnloadTexture(game.enemy_animations.idle)
 	game.enemy_animations.run = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightRun_strip.png")
@@ -113,6 +115,7 @@ main :: proc() {
 		game.group_slash_texture.id != 0 &&
 		game.player_icon_texture.id != 0 &&
 		game.player_health_texture.id != 0 &&
+		game.key_texture.id != 0 &&
 		game.enemy_animations.idle.id != 0 &&
 		game.enemy_animations.run.id != 0 &&
 		game.enemy_animations.attack.id != 0 &&

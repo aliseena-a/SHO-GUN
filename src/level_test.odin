@@ -170,6 +170,77 @@ test_portal_loads_destination_player_start :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_key_pickup_unlocks_boss_entrance_and_transports_to_boss_location :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{health = 2},
+		balance = Balance_Settings{player_health = 3},
+		platforms = make([dynamic]Platform),
+		spikes = make([dynamic]Spike_Hazard),
+		walls = make([dynamic]Solid_Wall),
+		background_tiles = make([dynamic]Level_Tile),
+		level_tiles = make([dynamic]Level_Tile),
+		spike_tiles = make([dynamic]Level_Tile),
+		portals = make([dynamic]Level_Portal),
+		enemy_spawn_points = make([dynamic]rl.Vector2),
+		sorcerer_spawn_points = make([dynamic]rl.Vector2),
+		gollux_spawn_points = make([dynamic]rl.Vector2),
+		projectiles = make([dynamic]Projectile),
+		sorcerer_orbs = make([dynamic]Sorcerer_Orb),
+		impacts = make([dynamic]Impact_Effect),
+		enemies = make([dynamic]Enemy),
+	}
+	defer delete(game.platforms)
+	defer delete(game.spikes)
+	defer delete(game.walls)
+	defer delete(game.background_tiles)
+	defer delete(game.level_tiles)
+	defer delete(game.spike_tiles)
+	defer delete(game.portals)
+	defer delete(game.enemy_spawn_points)
+	defer delete(game.sorcerer_spawn_points)
+	defer delete(game.gollux_spawn_points)
+	defer delete(game.projectiles)
+	defer delete(game.sorcerer_orbs)
+	defer delete(game.impacts)
+	defer delete(game.enemies)
+
+	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 1, 0)) {
+		return
+	}
+	testing.expect(t, game.key_available)
+	testing.expect_value(t, game.key_position, rl.Vector2{1184, 704})
+	testing.expect_value(t, game.key_size, rl.Vector2{16, 16})
+
+	game.player.position = game.key_position
+	game.boss_entrance_available = true
+	game.boss_entrance_position = game.key_position
+	game.boss_entrance_size = game.key_size
+	testing.expect(t, !try_begin_boss_entrance_transition(&game))
+	game.boss_entrance_available = false
+	testing.expect(t, try_collect_key(&game))
+	testing.expect(t, game.has_key)
+	testing.expect(t, !game.key_available)
+
+	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 3, 2)) {
+		return
+	}
+	testing.expect(t, game.boss_entrance_available)
+	testing.expect_value(t, game.boss_entrance_position, rl.Vector2{496, 528})
+	game.player.position = game.boss_entrance_position
+	testing.expect(t, try_begin_boss_entrance_transition(&game))
+	advance_boss_entrance_transition(&game, "assets/levels/world.ldtk", BOSS_FADE_DURATION)
+	testing.expect_value(t, game.boss_transition_phase, Boss_Transition_Phase.BLACK_HOLD)
+	testing.expect_value(t, game.level_index, 3)
+
+	advance_boss_entrance_transition(&game, "assets/levels/world.ldtk", BOSS_BLACK_HOLD_DURATION)
+	testing.expect_value(t, game.level_index, BOSS_DESTINATION_LEVEL)
+	testing.expect_value(t, game.player.position, rl.Vector2{137, 358})
+	testing.expect_value(t, game.player.health, 2)
+	testing.expect(t, !game.has_key)
+	testing.expect_value(t, game.boss_transition_phase, Boss_Transition_Phase.FADE_IN)
+}
+
+@(test)
 test_sorcerer_orb_stops_homing_after_one_second :: proc(t: ^testing.T) {
 	orb := Sorcerer_Orb{
 		position = {},

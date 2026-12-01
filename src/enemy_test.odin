@@ -99,7 +99,7 @@ test_sorcerer_gravity_platform_edge_and_cast_pause :: proc(t: ^testing.T) {
 }
 
 @(test)
-test_gollux_moves_slowly_and_uses_non_damaging_attack :: proc(t: ^testing.T) {
+test_gollux_moves_slowly_and_damages_player_with_attack :: proc(t: ^testing.T) {
 	game := Game{
 		player = Player{position = rl.Vector2{300, 100}, health = 3},
 		level_size = rl.Vector2{960, 540},
@@ -115,6 +115,10 @@ test_gollux_moves_slowly_and_uses_non_damaging_attack :: proc(t: ^testing.T) {
 	}
 	defer delete(game.walls)
 	defer delete(game.platforms)
+	append(&game.platforms, Platform{
+		position = rl.Vector2{0, 100 + GOLLUX_HEIGHT},
+		size = rl.Vector2{400, 16},
+	})
 
 	enemy := Enemy{
 		position = rl.Vector2{100, 100},
@@ -127,13 +131,22 @@ test_gollux_moves_slowly_and_uses_non_damaging_attack :: proc(t: ^testing.T) {
 	testing.expect_value(t, enemy.position.x, 110)
 	testing.expect_value(t, game.player.health, 3)
 
-	game.player.position.x = 150
+	// This is outside the configured center-to-center range, but inside the
+	// Gollux's width-adjusted melee range.
 	enemy.position.x = 100
 	enemy.position.y = 100
+	game.player.position.x = enemy.position.x + GOLLUX_WIDTH + 15
 	enemy.attack_cooldown = 0
 	update_gollux_enemy(&game, &enemy, 0.1)
 	testing.expect_value(t, enemy.state, Enemy_State.ATTACK)
 	testing.expect_value(t, game.player.health, 3)
+
+	update_gollux_enemy(&game, &enemy, f32(GOLLUX_ATTACK_HIT_FRAME) / GOLLUX_ATTACK_FPS)
+	testing.expect_value(t, game.player.health, 2)
+	testing.expect_value(t, enemy.attack_hit_applied, true)
+
+	update_gollux_enemy(&game, &enemy, 0.1)
+	testing.expect_value(t, game.player.health, 2)
 }
 
 @(test)
@@ -156,7 +169,10 @@ test_gollux_body_blocks_player_without_damage :: proc(t: ^testing.T) {
 @(test)
 test_gollux_chase_animation_does_not_toggle_near_stop_distance :: proc(t: ^testing.T) {
 	game := Game{
-		player = Player{position = rl.Vector2{174, 100}},
+		player = Player{position = rl.Vector2{
+			100 + GOLLUX_WIDTH / 2 + 65 - f32(PLAYER_WIDTH) / 2,
+			100,
+		}},
 		level_size = rl.Vector2{960, 540},
 		balance = Balance_Settings{
 			gollux_speed = 20,
@@ -180,7 +196,8 @@ test_gollux_chase_animation_does_not_toggle_near_stop_distance :: proc(t: ^testi
 	testing.expect_value(t, enemy.state, Enemy_State.CHASE)
 	testing.expect_value(t, enemy.patrol_direction, 1)
 
-	game.player.position.x = 160
+	game.player.position.x =
+		enemy.position.x + GOLLUX_WIDTH / 2 + 56 - f32(PLAYER_WIDTH) / 2
 	update_gollux_enemy(&game, &enemy, 0.1)
 	testing.expect_value(t, enemy.state, Enemy_State.CHASE)
 }

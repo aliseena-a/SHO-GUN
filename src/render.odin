@@ -95,6 +95,38 @@ draw_slash_effect :: proc(game: Game) {
 	)
 }
 
+draw_key :: proc(game: Game) {
+	if !game.key_available && !game.has_key {
+		return
+	}
+	key_center := rl.Vector2{}
+	if game.has_key {
+		key_center = rl.Vector2{
+			game.player.position.x + f32(PLAYER_WIDTH) / 2,
+			game.player.position.y - 14,
+		}
+	} else {
+		key_center = rl.Vector2{
+			game.key_position.x + game.key_size.x / 2,
+			game.key_position.y + game.key_size.y / 2,
+		}
+	}
+	destination := rl.Rectangle{key_center.x - 16, key_center.y - 16, 32, 32}
+	if game.key_texture.id == 0 {
+		rl.DrawRectangleRec(destination, rl.GOLD)
+		return
+	}
+	frame := int(game.key_animation_time * 12) % 24
+	rl.DrawTexturePro(
+		game.key_texture,
+		rl.Rectangle{f32(frame * 32), 0, 32, 32},
+		destination,
+		rl.Vector2{},
+		0,
+		rl.WHITE,
+	)
+}
+
 // Draw a cast frame from the 200px sorcerer strip, aligned by its feet.
 draw_sorcerer :: proc(game: Game, enemy: Enemy) {
 	frame := 0
@@ -565,6 +597,7 @@ render_game :: proc(game: Game) {
 				rl.SKYBLUE,
 			)
 		}
+		draw_key(game)
 
 		shotgun_anchor := rl.Vector2{
 			game.player.position.x + f32(PLAYER_WIDTH) / 2,
@@ -637,7 +670,7 @@ render_game :: proc(game: Game) {
 		for enemy in game.enemies {
 			draw_enemy(game, enemy)
 			enemy_dimensions := enemy_size(enemy)
-			if enemy.state != .DEAD {
+			if game.debug_mode && enemy.state != .DEAD {
 				health_text := fmt.ctprintf("Health = {:.1f}", enemy.health)
 				health_text_x :=
 					i32(enemy.position.x + enemy_dimensions.x / 2) -
@@ -661,5 +694,25 @@ render_game :: proc(game: Game) {
 	}
 	if game.debug_mode {
 		draw_debug_overlay(game)
+	}
+	if game.boss_transition_phase != .NONE {
+		fade_amount := f32(1)
+		switch game.boss_transition_phase {
+		case .NONE:
+			fade_amount = 0
+		case .FADE_OUT:
+			fade_amount = clamp(game.boss_transition_timer / BOSS_FADE_DURATION, 0, 1)
+		case .BLACK_HOLD:
+			fade_amount = 1
+		case .FADE_IN:
+			fade_amount = 1 - clamp(game.boss_transition_timer / BOSS_FADE_DURATION, 0, 1)
+		}
+		rl.DrawRectangle(
+			0,
+			0,
+			rl.GetRenderWidth(),
+			rl.GetRenderHeight(),
+			rl.Color{0, 0, 0, u8(fade_amount * 255)},
+		)
 	}
 }

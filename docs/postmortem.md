@@ -21,7 +21,7 @@ SHO-GUN is a 2D platformer made with Odin, raylib, and LDtk. Its central idea is
 - Moved gameplay tuning into an external JSON balance file so values such as health, movement speed, enemy stats, and weapon behavior can be adjusted separately from game logic.
 - Built LDtk loading for world tiles, walls, one-way platforms, enemies, portals, player starts, and spike hazards. Portal starts account for which level the player came from, including two distinct return routes into Level 0.
 - Added spike damage using IntGrid value 3, then loaded the separate spike tile layer and tileset so the hazards are visible as well as functional.
-- Added drop-through behavior for one-way platforms, a debug mode on F3, and a three-health HUD with the four-state player icon, health sprites, damage shake, and low-health flicker.
+- Added drop-through behavior for one-way platforms, a debug mode on F3, and a five-health HUD with the four-state player icon, health sprites, damage shake, and low-health flicker.
 
 ## Challenges and changes in direction
 

@@ -153,6 +153,13 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			game.state = .TITLE
 		}
 	case .PLAYING:
+		if game.boss_transition_phase != .NONE {
+			advance_boss_entrance_transition(game, LEVEL_PROJECT_PATH, delta_time)
+			return
+		}
+		if game.key_available || game.has_key {
+			game.key_animation_time += delta_time
+		}
 		// Global gameplay controls and weapon selection.
 		if rl.IsKeyPressed(.R) {
 			reset_level(game)
@@ -197,6 +204,10 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		move_right := rl.IsKeyDown(.D) || rl.IsKeyDown(.RIGHT)
 		update_player_movement(game, delta_time, move_left, move_right)
 		damage_player_on_spikes(game)
+		try_collect_key(game)
+		if try_begin_boss_entrance_transition(game) {
+			return
+		}
 		if try_level_portal_transition(game, LEVEL_PROJECT_PATH) {
 			return
 		}
