@@ -167,6 +167,44 @@ test_gollux_body_blocks_player_without_damage :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_gollux_keeps_attacking_when_hit :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{
+			position = rl.Vector2{100 + GOLLUX_WIDTH + 15, 100},
+			health = 3,
+		},
+		balance = Balance_Settings{
+			gollux_attack_range = 50,
+		},
+	}
+	enemy := Enemy{
+		position = rl.Vector2{100, 100},
+		health = 12,
+		max_health = 12,
+		is_gollux = true,
+		state = .ATTACK,
+		state_timer = 0.1,
+		animation_frame = 1,
+		patrol_direction = 1,
+	}
+
+	damage_enemy(&enemy, 1, 1)
+	testing.expect_value(t, enemy.health, 11)
+	testing.expect_value(t, enemy.state, Enemy_State.ATTACK)
+	testing.expect_value(t, enemy.state_timer, 0.1)
+	testing.expect_value(t, enemy.animation_frame, 1)
+	testing.expect(t, enemy.hit_flash_timer > 0)
+
+	update_gollux_enemy(
+		&game,
+		&enemy,
+		f32(GOLLUX_ATTACK_HIT_FRAME) / GOLLUX_ATTACK_FPS,
+	)
+	testing.expect_value(t, game.player.health, 2)
+	testing.expect(t, enemy.attack_hit_applied)
+}
+
+@(test)
 test_gollux_chase_animation_does_not_toggle_near_stop_distance :: proc(t: ^testing.T) {
 	game := Game{
 		player = Player{position = rl.Vector2{

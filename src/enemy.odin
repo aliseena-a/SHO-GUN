@@ -143,10 +143,10 @@ enemy_animation_duration :: proc(state: Enemy_State) -> f32 {
 	return 0
 }
 
-// Apply hit flash, knockback, damage, and hurt/death state changes.
+// Apply hit flash, damage, and the enemy's reaction to being hit.
 damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 	enemy.hit_flash_timer = ENEMY_HIT_FLASH_DURATION
-	if !enemy.is_sorcerer && math.abs(hit_direction_x) > 0.1 {
+	if !enemy.is_sorcerer && !enemy.is_gollux && math.abs(hit_direction_x) > 0.1 {
 		enemy.knockback_velocity.x = (1 if hit_direction_x > 0 else -1) * ENEMY_KNOCKBACK_SPEED
 	}
 	if enemy.state == .DEAD {
@@ -158,6 +158,9 @@ damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 		enemy.state = .DEAD
 		enemy.state_timer = 0
 		enemy.animation_time = 0
+		return
+	}
+	if enemy.is_gollux {
 		return
 	}
 	if enemy.state != .HURT {
