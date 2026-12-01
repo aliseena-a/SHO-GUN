@@ -77,7 +77,10 @@ validate_balance_settings :: proc(settings: Balance_Settings) -> bool { // makin
 	   settings.shotgun_spread_degrees >= 180 || settings.shotgun_base_damage < 0 ||
 	   settings.shotgun_min_damage < 0 ||
 	   settings.shotgun_min_damage > settings.shotgun_base_damage ||
-	   settings.shotgun_damage_falloff_distance <= 0 || settings.sword_light_range <= 0 ||
+	   settings.shotgun_damage_falloff_distance <= 0 ||
+	   settings.shotgun_starting_ammo < 0 || settings.shotgun_max_ammo <= 0 ||
+	   settings.shotgun_starting_ammo > settings.shotgun_max_ammo ||
+	   settings.shotgun_pickup_amount <= 0 || settings.sword_light_range <= 0 ||
 	   settings.sword_regular_range <= 0 || settings.sword_group_range <= 0 ||
 	   settings.sword_light_damage < 0 || settings.sword_regular_damage < 0 ||
 	   settings.sword_group_damage < 0 || settings.sword_light_cooldown < 0 ||
@@ -149,6 +152,9 @@ load_balance_settings :: proc(settings: ^Balance_Settings, path: string) -> bool
 	   !balance_read_float(root, "shotgun_base_damage", &settings.shotgun_base_damage) ||
 	   !balance_read_float(root, "shotgun_min_damage", &settings.shotgun_min_damage) ||
 	   !balance_read_float(root, "shotgun_damage_falloff_distance", &settings.shotgun_damage_falloff_distance) ||
+	   !balance_read_int(root, "shotgun_starting_ammo", &settings.shotgun_starting_ammo) ||
+	   !balance_read_int(root, "shotgun_max_ammo", &settings.shotgun_max_ammo) ||
+	   !balance_read_int(root, "shotgun_pickup_amount", &settings.shotgun_pickup_amount) ||
 	   !balance_read_float(root, "sword_light_range", &settings.sword_light_range) ||
 	   !balance_read_float(root, "sword_regular_range", &settings.sword_regular_range) ||
 	   !balance_read_float(root, "sword_group_range", &settings.sword_group_range) ||

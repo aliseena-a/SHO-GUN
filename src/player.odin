@@ -26,17 +26,35 @@ PLAYER_RUN_SPEED_THRESHOLD :: 90.0
 GRAVITY :: 1200.0
 JUMP_SPEED :: 520.0
 RECOIL_HORIZONTAL_DAMPING :: 5.0
+PLAYER_HIT_FLASH_DURATION :: 0.24
+PLAYER_KNOCKBACK_SPEED :: 160.0
+PLAYER_KNOCKBACK_LIFT :: 150.0
 PLAYER_HEALTH_UI_SHAKE_DURATION :: 0.28
 
 player_health_icon_frame :: proc(health: int) -> int {
 	return min(3, max(0, 3 - health))
 }
 
-damage_player :: proc(game: ^Game, damage: int) {
-	if damage <= 0 {
+damage_player :: proc(game: ^Game, damage: int, source_position: rl.Vector2) {
+	if damage <= 0 || game.player.health <= 0 {
 		return
 	}
 	game.player.health = max(0, game.player.health - damage)
+	game.player.hit_flash_timer = PLAYER_HIT_FLASH_DURATION
+	player_center_x := game.player.position.x + f32(PLAYER_WIDTH) / 2
+	knockback_direction := f32(1)
+	if player_center_x > source_position.x {
+		knockback_direction = 1
+	} else if player_center_x < source_position.x {
+		knockback_direction = -1
+	} else if game.player.facing_left {
+		knockback_direction = 1
+	} else {
+		knockback_direction = -1
+	}
+	game.player.velocity.x = knockback_direction * PLAYER_KNOCKBACK_SPEED
+	game.player.velocity.y = min(game.player.velocity.y, -PLAYER_KNOCKBACK_LIFT)
+	game.player.grounded = false
 	game.health_ui_shake_timer = PLAYER_HEALTH_UI_SHAKE_DURATION
 	game.health_ui_shake_strength = 5
 }
@@ -50,7 +68,7 @@ damage_player_on_spikes :: proc(game: ^Game) {
 		game.player.position.x,
 		game.player.position.y,
 		f32(PLAYER_WIDTH),
-		f32(PLAYER_HEIGHT),
+		f32(PLAYER_HEIGHT) + 1,
 	}
 	for spike in game.spikes {
 		spike_rect := rl.Rectangle{
@@ -60,7 +78,14 @@ damage_player_on_spikes :: proc(game: ^Game) {
 			spike.size.y,
 		}
 		if rl.CheckCollisionRecs(player_rect, spike_rect) {
-			damage_player(game, 1)
+			damage_player(
+				game,
+				1,
+				rl.Vector2{
+					spike.position.x + spike.size.x / 2,
+					spike.position.y + spike.size.y / 2,
+				},
+			)
 			game.player.damage_cooldown = 0.6
 			trigger_screen_shake(game, 4)
 			return

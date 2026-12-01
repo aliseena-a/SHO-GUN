@@ -401,7 +401,15 @@ update_gollux_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool
 				game.balance.gollux_attack_range,
 				enemy.patrol_direction,
 			) && game.player.damage_cooldown <= 0 {
-				damage_player(game, GOLLUX_ATTACK_DAMAGE)
+				gollux_dimensions := enemy_size(enemy^)
+				damage_player(
+					game,
+					GOLLUX_ATTACK_DAMAGE,
+					rl.Vector2{
+						enemy.position.x + gollux_dimensions.x / 2,
+						enemy.position.y + gollux_dimensions.y / 2,
+					},
+				)
 				game.player.damage_cooldown = 0.6
 				trigger_screen_shake(game, 4)
 			}
@@ -684,7 +692,14 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			if !enemy.attack_hit_applied && enemy.animation_frame >= ENEMY_ATTACK_HIT_FRAME {
 				// This flag prevents the same attack animation from hitting repeatedly.
 				if distance <= game.balance.knight_attack_range + 12 && game.player.damage_cooldown == 0 {
-					damage_player(game, game.balance.knight_attack_damage)
+					damage_player(
+						game,
+						game.balance.knight_attack_damage,
+						rl.Vector2{
+							enemy.position.x + f32(ENEMY_WIDTH) / 2,
+							enemy.position.y + f32(ENEMY_HEIGHT) / 2,
+						},
+					)
 					game.player.damage_cooldown = 0.6
 					trigger_screen_shake(game, 4)
 				}

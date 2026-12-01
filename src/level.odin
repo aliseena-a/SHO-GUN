@@ -9,8 +9,18 @@ import rl "vendor:raylib"
 LEVEL_PROJECT_PATH :: "../assets/levels/world.ldtk"
 BOSS_DESTINATION_LEVEL :: 5
 BOSS_LOCATION_SPAWN_DESTINATION :: -2
+STARTING_LEVEL_INDEX :: 6
+STARTING_ZONE_LEVEL_INDEX :: 3
+STARTING_ZONE_SPAWN_DESTINATION :: -3
+GAME_ENTRY_FADE_DURATION :: 1.0
+STARTING_TELEPORT_FADE_DURATION :: 1.0
 BOSS_FADE_DURATION :: 0.5
 BOSS_BLACK_HOLD_DURATION :: 3.0
+LEVEL_BACKGROUND_1_INDEX :: 0
+LEVEL_BACKGROUND_2_INDEX :: 1
+LEVEL_BACKGROUND_3_INDEX :: 2
+LEVEL_BACKGROUND_4A_INDEX :: 3
+LEVEL_BACKGROUND_4B_INDEX :: 4
 
 ldtk_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	object, ok := value.(json.Object)
@@ -66,6 +76,28 @@ ldtk_float_pair_field :: proc(value: json.Value, key: string) -> (f32, f32, bool
 ldtk_background_transform :: proc(level: json.Value) -> (Level_Background, bool) {
 	bg_position, found := ldtk_get(level, "__bgPos")
 	if !found {
+		return Level_Background{texture_index = -1}, true
+	}
+	if _, is_null := bg_position.(json.Null); is_null {
+		return Level_Background{texture_index = -1}, true
+	}
+	bg_path, bg_path_ok := ldtk_string_field(level, "bgRelPath")
+	if !bg_path_ok {
+		return {}, false
+	}
+	background_index := -1
+	switch bg_path {
+	case "../art/PixelFantasy_Caves_1.0/background1.png":
+		background_index = LEVEL_BACKGROUND_1_INDEX
+	case "../art/PixelFantasy_Caves_1.0/background2.png":
+		background_index = LEVEL_BACKGROUND_2_INDEX
+	case "../art/PixelFantasy_Caves_1.0/background3.png":
+		background_index = LEVEL_BACKGROUND_3_INDEX
+	case "../art/PixelFantasy_Caves_1.0/background4a.png":
+		background_index = LEVEL_BACKGROUND_4A_INDEX
+	case "../art/PixelFantasy_Caves_1.0/background4b.png":
+		background_index = LEVEL_BACKGROUND_4B_INDEX
+	case:
 		return {}, false
 	}
 	top_x, top_y, top_ok := ldtk_float_pair_field(bg_position, "topLeftPx")
@@ -93,6 +125,7 @@ ldtk_background_transform :: proc(level: json.Value) -> (Level_Background, bool)
 			source_width * scale_x,
 			source_height * scale_y,
 		},
+		texture_index = background_index,
 	}, true
 }
 
@@ -209,6 +242,7 @@ ldtk_find_spawn :: proc(
 			}
 			position := rl.Vector2{f32(x + offset_x), f32(y + offset_y)}
 			if entity_name == "PlayerSpawn" {
+				position.x -= f32(PLAYER_WIDTH) / 2
 				position.y -= f32(PLAYER_HEIGHT)
 			} else if entity_name == "Boss_Location" {
 				position.x -= f32(PLAYER_WIDTH) / 2
@@ -322,14 +356,18 @@ load_ldtk_level :: proc(
 		return ldtk_load_error("level is missing its pixel dimensions")
 	}
 	spawn_name := "PlayerSpawn"
-	if spawn_destination == BOSS_LOCATION_SPAWN_DESTINATION {
+	if spawn_destination == STARTING_ZONE_SPAWN_DESTINATION {
+		spawn_name = "Starting_Zone"
+	} else if spawn_destination == BOSS_LOCATION_SPAWN_DESTINATION {
 		spawn_name = "Boss_Location"
 	} else if spawn_destination >= 0 {
 		spawn_name = "PlayerStart"
 	}
 	spawn, spawn_found := ldtk_find_spawn(level, spawn_name, spawn_destination)
 	if !spawn_found {
-		if spawn_destination == BOSS_LOCATION_SPAWN_DESTINATION {
+		if spawn_destination == STARTING_ZONE_SPAWN_DESTINATION {
+			return ldtk_load_error("selected starting level needs a Starting_Zone entity")
+		} else if spawn_destination == BOSS_LOCATION_SPAWN_DESTINATION {
 			return ldtk_load_error("selected boss level needs a Boss_Location entity")
 		} else if spawn_destination >= 0 {
 			return ldtk_load_error(
@@ -373,8 +411,10 @@ load_ldtk_level :: proc(
 	clear(&game.enemy_spawn_points)
 	clear(&game.sorcerer_spawn_points)
 	clear(&game.gollux_spawn_points)
+	clear(&game.ammo_pickups)
 	game.key_available = false
 	game.boss_entrance_available = false
+	game.starting_teleport_available = false
 	game.boss_location_found = false
 	for layer_value in layers {
 		layer_name, name_ok := ldtk_string_field(layer_value, "__identifier")
@@ -484,6 +524,21 @@ load_ldtk_level :: proc(
 						position.x,
 						position.y - GOLLUX_HEIGHT,
 					})
+				case "Ammo":
+					bounds, bounds_ok := ldtk_entity_bounds(
+						entity_value,
+						x,
+						y,
+						offset_x,
+						offset_y,
+					)
+					if !bounds_ok {
+						return ldtk_load_error("Ammo is missing its bounds or pivot")
+					}
+					append(&game.ammo_pickups, Ammo_Pickup{
+						position = rl.Vector2{bounds.x, bounds.y},
+						size = rl.Vector2{bounds.width, bounds.height},
+					})
 				case "Key":
 					bounds, bounds_ok := ldtk_entity_bounds(
 						entity_value,
@@ -512,6 +567,20 @@ load_ldtk_level :: proc(
 					game.boss_entrance_position = rl.Vector2{bounds.x, bounds.y}
 					game.boss_entrance_size = rl.Vector2{bounds.width, bounds.height}
 					game.boss_entrance_available = true
+				case "Starting_Teleport":
+					bounds, bounds_ok := ldtk_entity_bounds(
+						entity_value,
+						x,
+						y,
+						offset_x,
+						offset_y,
+					)
+					if !bounds_ok {
+						return ldtk_load_error("Starting_Teleport is missing its bounds or pivot")
+					}
+					game.starting_teleport_position = rl.Vector2{bounds.x, bounds.y}
+					game.starting_teleport_size = rl.Vector2{bounds.width, bounds.height}
+					game.starting_teleport_available = true
 				case "Boss_Location":
 					if !game.boss_location_found {
 						game.boss_location = position
@@ -596,6 +665,38 @@ try_collect_key :: proc(game: ^Game) -> bool {
 	return true
 }
 
+try_collect_ammo :: proc(game: ^Game) -> bool {
+	if game.shotgun_ammo >= game.balance.shotgun_max_ammo {
+		return false
+	}
+	player_rect := rl.Rectangle{
+		game.player.position.x,
+		game.player.position.y,
+		f32(PLAYER_WIDTH),
+		f32(PLAYER_HEIGHT),
+	}
+	collected := false
+	for pickup_index := len(game.ammo_pickups) - 1; pickup_index >= 0; pickup_index -= 1 {
+		pickup := game.ammo_pickups[pickup_index]
+		pickup_rect := rl.Rectangle{
+			pickup.position.x,
+			pickup.position.y,
+			pickup.size.x,
+			pickup.size.y,
+		}
+		if !rl.CheckCollisionRecs(player_rect, pickup_rect) {
+			continue
+		}
+		game.shotgun_ammo = min(
+			game.shotgun_ammo + game.balance.shotgun_pickup_amount,
+			game.balance.shotgun_max_ammo,
+		)
+		ordered_remove(&game.ammo_pickups, pickup_index)
+		collected = true
+	}
+	return collected
+}
+
 try_begin_boss_entrance_transition :: proc(game: ^Game) -> bool {
 	if !game.has_key || !game.boss_entrance_available ||
 	   game.boss_transition_phase != .NONE {
@@ -619,6 +720,65 @@ try_begin_boss_entrance_transition :: proc(game: ^Game) -> bool {
 	game.boss_transition_phase = .FADE_OUT
 	game.boss_transition_timer = 0
 	return true
+}
+
+try_starting_teleport :: proc(game: ^Game) -> bool {
+	if !game.starting_teleport_available || game.starting_teleport_phase != .NONE {
+		return false
+	}
+	player_rect := rl.Rectangle{
+		game.player.position.x,
+		game.player.position.y,
+		f32(PLAYER_WIDTH),
+		f32(PLAYER_HEIGHT),
+	}
+	teleport_rect := rl.Rectangle{
+		game.starting_teleport_position.x,
+		game.starting_teleport_position.y,
+		game.starting_teleport_size.x,
+		game.starting_teleport_size.y,
+	}
+	if !rl.CheckCollisionRecs(player_rect, teleport_rect) {
+		return false
+	}
+	game.starting_teleport_phase = .FADE_OUT
+	game.starting_teleport_timer = 0
+	return true
+}
+
+complete_starting_teleport :: proc(game: ^Game, path: string) -> bool {
+	health := game.player.health
+	if !load_ldtk_level(
+		game,
+		path,
+		STARTING_ZONE_LEVEL_INDEX,
+		STARTING_ZONE_SPAWN_DESTINATION,
+	) {
+		return false
+	}
+	reset_level(game)
+	game.player.health = health
+	return true
+}
+
+advance_starting_teleport :: proc(game: ^Game, path: string, delta_time: f32) {
+	game.starting_teleport_timer += delta_time
+	switch game.starting_teleport_phase {
+	case .NONE:
+	case .FADE_OUT:
+		if game.starting_teleport_timer >= STARTING_TELEPORT_FADE_DURATION {
+			game.starting_teleport_phase = .FADE_IN
+			game.starting_teleport_timer = 0
+			if !complete_starting_teleport(game, path) {
+				fmt.eprintln("Starting teleport could not complete; returning from the fade")
+			}
+		}
+	case .FADE_IN:
+		if game.starting_teleport_timer >= STARTING_TELEPORT_FADE_DURATION {
+			game.starting_teleport_phase = .NONE
+			game.starting_teleport_timer = 0
+		}
+	}
 }
 
 complete_boss_entrance_transition :: proc(game: ^Game, path: string) -> bool {

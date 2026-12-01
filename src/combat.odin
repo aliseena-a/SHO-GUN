@@ -23,36 +23,46 @@ shotgun_damage_at_distance :: proc(settings: Balance_Settings, distance: f32) ->
 fire_shotgun :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) {
 	// Fire six projectiles in a spread toward the cursor when clicked.
 	if game.weapon_mode == .SHOTGUN && rl.IsMouseButtonPressed(.LEFT) {
-		direction := rl.Vector2{mouse_position.x - shotgun_anchor.x, mouse_position.y - shotgun_anchor.y} // Calculate the direction vector from the shotgun to the mouse cursor
-		direction_length := math.sqrt(direction.x * direction.x + direction.y * direction.y) // Calculate the length of the direction vector
-		if direction_length > 0 { // Normalize the direction vector to get a unit vector
-			trigger_screen_shake(game, 5)
-			direction.x /= direction_length
-			direction.y /= direction_length
-			// Recoil launches the player opposite the shot's aim direction.
-			game.player.velocity.x -= direction.x * game.balance.shotgun_recoil_speed
-			game.player.velocity.y -= direction.y * game.balance.shotgun_recoil_speed
-			aim_angle := math.atan2(direction.y, direction.x)
-			spread := math.to_radians(game.balance.shotgun_spread_degrees)
-
-			for pellet_index in 0..<game.balance.shotgun_pellet_count { // Loop through each pellet and calculate its angle based on the spread
-				spread_fraction := f32(pellet_index) / f32(game.balance.shotgun_pellet_count - 1) - 0.5
-				pellet_angle := aim_angle + spread_fraction * spread
-				pellet_direction := rl.Vector2{math.cos(pellet_angle), math.sin(pellet_angle)}
-				append(&game.projectiles, Projectile{
-					position = rl.Vector2{
-						shotgun_anchor.x + pellet_direction.x * 42,
-						shotgun_anchor.y + pellet_direction.y * 42,
-					},
-					velocity = rl.Vector2{
-						pellet_direction.x * game.balance.shotgun_projectile_speed,
-						pellet_direction.y * game.balance.shotgun_projectile_speed,
-					},
-					radius = PROJECTILE_RADIUS,
-				})
-			}
-		}
+		fire_shotgun_burst(game, shotgun_anchor, mouse_position)
 	}
+}
+
+fire_shotgun_burst :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) -> bool {
+	if game.weapon_mode != .SHOTGUN || game.shotgun_ammo <= 0 {
+		return false
+	}
+	direction := rl.Vector2{mouse_position.x - shotgun_anchor.x, mouse_position.y - shotgun_anchor.y}
+	direction_length := math.sqrt(direction.x * direction.x + direction.y * direction.y)
+	if direction_length <= 0 {
+		return false
+	}
+
+	game.shotgun_ammo -= 1
+	trigger_screen_shake(game, 5)
+	direction.x /= direction_length
+	direction.y /= direction_length
+	game.player.velocity.x -= direction.x * game.balance.shotgun_recoil_speed
+	game.player.velocity.y -= direction.y * game.balance.shotgun_recoil_speed
+	aim_angle := math.atan2(direction.y, direction.x)
+	spread := math.to_radians(game.balance.shotgun_spread_degrees)
+
+	for pellet_index in 0..<game.balance.shotgun_pellet_count {
+		spread_fraction := f32(pellet_index) / f32(game.balance.shotgun_pellet_count - 1) - 0.5
+		pellet_angle := aim_angle + spread_fraction * spread
+		pellet_direction := rl.Vector2{math.cos(pellet_angle), math.sin(pellet_angle)}
+		append(&game.projectiles, Projectile{
+			position = rl.Vector2{
+				shotgun_anchor.x + pellet_direction.x * 42,
+				shotgun_anchor.y + pellet_direction.y * 42,
+			},
+			velocity = rl.Vector2{
+				pellet_direction.x * game.balance.shotgun_projectile_speed,
+				pellet_direction.y * game.balance.shotgun_projectile_speed,
+			},
+			radius = PROJECTILE_RADIUS,
+		})
+	}
+	return true
 }
 
 // Move pellets through one-way platforms, stop them on walls or hits, and expire impacts.
@@ -215,7 +225,7 @@ update_sorcerer_orbs :: proc(game: ^Game, delta_time: f32) {
 			}
 			if rl.CheckCollisionRecs(orb_rect, player_rect) {
 				if game.player.damage_cooldown <= 0 {
-					damage_player(game, game.balance.sorcerer_orb_damage)
+					damage_player(game, game.balance.sorcerer_orb_damage, orb.position)
 					game.player.damage_cooldown = 0.6
 					trigger_screen_shake(game, 4)
 				}

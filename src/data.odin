@@ -12,6 +12,7 @@ Player :: struct {
 	dropping_through_platform: bool,
 	drop_through_platform_y: f32,
 	damage_cooldown: f32,
+	hit_flash_timer: f32,
 	facing_left: bool,
 	animation_time: f32,
 	jump_start_timer: f32,
@@ -76,6 +77,11 @@ Gollux_Animations :: struct {
 Shotgun :: struct {
 	texture:       rl.Texture2D,
 	angle_degrees: f32,
+}
+
+Ammo_Pickup :: struct {
+	position: rl.Vector2,
+	size: rl.Vector2,
 }
 
 Weapon_Mode :: enum {
@@ -143,6 +149,15 @@ Level_Tile :: struct {
 Level_Background :: struct {
 	source: rl.Rectangle,
 	destination: rl.Rectangle,
+	texture_index: int,
+}
+
+Level_Background_Images :: struct {
+	background1: rl.Texture2D,
+	background2: rl.Texture2D,
+	background3: rl.Texture2D,
+	background4a: rl.Texture2D,
+	background4b: rl.Texture2D,
 }
 
 Level_Portal :: struct {
@@ -155,6 +170,12 @@ Boss_Transition_Phase :: enum {
 	NONE,
 	FADE_OUT,
 	BLACK_HOLD,
+	FADE_IN,
+}
+
+Starting_Teleport_Phase :: enum {
+	NONE,
+	FADE_OUT,
 	FADE_IN,
 }
 
@@ -206,6 +227,9 @@ Balance_Settings :: struct {
 	shotgun_base_damage: f32,
 	shotgun_min_damage: f32,
 	shotgun_damage_falloff_distance: f32,
+	shotgun_starting_ammo: int,
+	shotgun_max_ammo: int,
+	shotgun_pickup_amount: int,
 	sword_light_range: f32,
 	sword_regular_range: f32,
 	sword_group_range: f32,
@@ -232,6 +256,8 @@ Game :: struct {
 	player_texture: rl.Texture2D,
 	armed_player_texture: rl.Texture2D,
 	shotgun:   Shotgun,
+	shotgun_ammo: int,
+	ammo_texture: rl.Texture2D,
 	weapon_mode: Weapon_Mode,
 	enemy_animations: Enemy_Animations,
 	gollux_animations: Gollux_Animations,
@@ -267,6 +293,12 @@ Game :: struct {
 	boss_entrance_position: rl.Vector2,
 	boss_entrance_size: rl.Vector2,
 	boss_entrance_available: bool,
+	starting_teleport_position: rl.Vector2,
+	starting_teleport_size: rl.Vector2,
+	starting_teleport_available: bool,
+	starting_teleport_phase: Starting_Teleport_Phase,
+	starting_teleport_timer: f32,
+	game_entry_fade_timer: f32,
 	boss_location: rl.Vector2,
 	boss_location_found: bool,
 	boss_transition_phase: Boss_Transition_Phase,
@@ -275,7 +307,7 @@ Game :: struct {
 	health_ui_shake_timer: f32,
 	health_ui_shake_strength: f32,
 	health_ui_shake_offset: rl.Vector2,
-	level_background_texture: rl.Texture2D,
+	level_background_images: Level_Background_Images,
 	level_background: Level_Background,
 	level_size: rl.Vector2,
 	level_index: int,
@@ -285,6 +317,7 @@ Game :: struct {
 	background_tiles: [dynamic]Level_Tile,
 	level_tiles: [dynamic]Level_Tile,
 	spike_tiles: [dynamic]Level_Tile,
+	ammo_pickups: [dynamic]Ammo_Pickup,
 	portals: [dynamic]Level_Portal,
 	player_spawn: rl.Vector2,
 	enemy_spawn_points: [dynamic]rl.Vector2,

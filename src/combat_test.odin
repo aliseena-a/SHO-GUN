@@ -4,6 +4,45 @@ import "core:testing"
 import rl "vendor:raylib"
 
 @(test)
+test_shotgun_spends_one_shell_per_burst :: proc(t: ^testing.T) {
+	game := Game{
+		weapon_mode = .SHOTGUN,
+		shotgun_ammo = 2,
+		balance = Balance_Settings{
+			shotgun_pellet_count = 6,
+			shotgun_projectile_speed = 700,
+			shotgun_recoil_speed = 420,
+			shotgun_spread_degrees = 18,
+		},
+		projectiles = make([dynamic]Projectile),
+	}
+	defer delete(game.projectiles)
+
+	testing.expect(t, fire_shotgun_burst(&game, rl.Vector2{}, rl.Vector2{10, 0}))
+	testing.expect_value(t, game.shotgun_ammo, 1)
+	testing.expect_value(t, len(game.projectiles), 6)
+
+	game.shotgun_ammo = 0
+	testing.expect(t, !fire_shotgun_burst(&game, rl.Vector2{}, rl.Vector2{10, 0}))
+	testing.expect_value(t, game.shotgun_ammo, 0)
+	testing.expect_value(t, len(game.projectiles), 6)
+}
+
+@(test)
+test_shotgun_does_not_spend_shell_for_invalid_aim :: proc(t: ^testing.T) {
+	game := Game{
+		weapon_mode = .SHOTGUN,
+		shotgun_ammo = 1,
+		projectiles = make([dynamic]Projectile),
+	}
+	defer delete(game.projectiles)
+
+	testing.expect(t, !fire_shotgun_burst(&game, rl.Vector2{5, 5}, rl.Vector2{5, 5}))
+	testing.expect_value(t, game.shotgun_ammo, 1)
+	testing.expect_value(t, len(game.projectiles), 0)
+}
+
+@(test)
 test_sorcerer_orbs_pass_platforms_but_stop_at_walls :: proc(t: ^testing.T) {
 	game := Game{
 		player = Player{position = rl.Vector2{900, 450}},
@@ -123,22 +162,45 @@ test_spikes_damage_player_once_per_cooldown :: proc(t: ^testing.T) {
 	damage_player_on_spikes(&game)
 	testing.expect_value(t, game.player.health, 2)
 	testing.expect_value(t, game.player.damage_cooldown, 0.6)
+	testing.expect_value(t, game.player.hit_flash_timer, PLAYER_HIT_FLASH_DURATION)
+	testing.expect_value(t, game.player.velocity.x, -PLAYER_KNOCKBACK_SPEED)
+	testing.expect_value(t, game.player.velocity.y, -PLAYER_KNOCKBACK_LIFT)
 
 	damage_player_on_spikes(&game)
 	testing.expect_value(t, game.player.health, 2)
 }
 
 @(test)
+test_spikes_damage_player_when_landing_on_them :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{0, 58}, health = 3},
+		spikes = make([dynamic]Spike_Hazard),
+	}
+	defer delete(game.spikes)
+	append(&game.spikes, Spike_Hazard{
+		position = rl.Vector2{0, 100},
+		size = rl.Vector2{30, 16},
+	})
+
+	damage_player_on_spikes(&game)
+	testing.expect_value(t, game.player.health, 2)
+	testing.expect_value(t, game.player.damage_cooldown, 0.6)
+}
+
+@(test)
 test_player_damage_starts_health_ui_shake :: proc(t: ^testing.T) {
 	game := Game{
-		player = Player{health = 3},
+		player = Player{position = rl.Vector2{10, 10}, health = 3},
 	}
 
-	damage_player(&game, 1)
+	damage_player(&game, 1, rl.Vector2{60, 20})
 	testing.expect_value(t, game.player.health, 2)
 	testing.expect_value(t, game.health_ui_shake_timer, PLAYER_HEALTH_UI_SHAKE_DURATION)
+	testing.expect_value(t, game.player.hit_flash_timer, PLAYER_HIT_FLASH_DURATION)
+	testing.expect_value(t, game.player.velocity.x, -PLAYER_KNOCKBACK_SPEED)
+	testing.expect_value(t, game.player.velocity.y, -PLAYER_KNOCKBACK_LIFT)
 
-	damage_player(&game, 0)
+	damage_player(&game, 0, rl.Vector2{})
 	testing.expect_value(t, game.player.health, 2)
 }
 

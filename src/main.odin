@@ -26,6 +26,7 @@ main :: proc() {
 		gollux_spawn_points = make([dynamic]rl.Vector2),
 		walls = make([dynamic]Solid_Wall),
 		spikes = make([dynamic]Spike_Hazard),
+		ammo_pickups = make([dynamic]Ammo_Pickup),
 	}
 
 	defer delete(game.projectiles)
@@ -33,6 +34,7 @@ main :: proc() {
 	defer delete(game.enemies)
 	defer delete(game.platforms)
 	defer delete(game.spikes)
+	defer delete(game.ammo_pickups)
 	defer delete(game.walls)
 	defer delete(game.background_tiles)
 	defer delete(game.level_tiles)
@@ -50,6 +52,7 @@ main :: proc() {
 		panic("Could not load gameplay balance settings")
 	}
 	game.player.speed = game.balance.player_speed
+	game.shotgun_ammo = game.balance.shotgun_starting_ammo
 
 	// Load all textures before the first frame is shown.
 	game.player_texture = rl.LoadTexture("../assets/art/my_art/player_spritesheet.png")
@@ -72,6 +75,8 @@ main :: proc() {
 	defer rl.UnloadTexture(game.player_health_texture)
 	game.key_texture = rl.LoadTexture("../assets/art/free_rotating_key_frakassets/key_32x32_24f.png")
 	defer rl.UnloadTexture(game.key_texture)
+	game.ammo_texture = rl.LoadTexture("../assets/art/2D Health & Ammo Pickups v6.2/32px/ammo-shotgun 32px.png")
+	defer rl.UnloadTexture(game.ammo_texture)
 	game.enemy_animations.idle = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightIdle_strip.png")
 	defer rl.UnloadTexture(game.enemy_animations.idle)
 	game.enemy_animations.run = rl.LoadTexture("../assets/art/MedievalFantasyPack/Knight/noBKG_KnightRun_strip.png")
@@ -92,15 +97,23 @@ main :: proc() {
 	defer rl.UnloadTexture(game.sorcerer_texture)
 	game.sorcerer_orb_texture = rl.LoadTexture("../assets/art/Fire Pixel Bullet 16x16/All_Fire_Bullet_Pixel_16x16_01.png")
 	defer rl.UnloadTexture(game.sorcerer_orb_texture)
-	game.level_background_texture = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/background3.png")
-	defer rl.UnloadTexture(game.level_background_texture)
+	game.level_background_images.background1 = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/background1.png")
+	defer rl.UnloadTexture(game.level_background_images.background1)
+	game.level_background_images.background2 = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/background2.png")
+	defer rl.UnloadTexture(game.level_background_images.background2)
+	game.level_background_images.background3 = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/background3.png")
+	defer rl.UnloadTexture(game.level_background_images.background3)
+	game.level_background_images.background4a = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/background4a.png")
+	defer rl.UnloadTexture(game.level_background_images.background4a)
+	game.level_background_images.background4b = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/background4b.png")
+	defer rl.UnloadTexture(game.level_background_images.background4b)
 	game.background_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/props1.png")
 	defer rl.UnloadTexture(game.background_tileset)
 	game.level_tileset = rl.LoadTexture("../assets/art/PixelFantasy_Caves_1.0/mainlev_build.png")
 	defer rl.UnloadTexture(game.level_tileset)
 	game.spike_tileset = rl.LoadTexture("../assets/art/Obstacles/16-bit-spike-Sheet.png")
 	defer rl.UnloadTexture(game.spike_tileset)
-	if !load_ldtk_level(&game, "../assets/levels/world.ldtk", 0, -1) {
+	if !load_ldtk_level(&game, "../assets/levels/world.ldtk", STARTING_LEVEL_INDEX, -1) {
 		panic("Could not initialize the LDtk level")
 	}
 	reset_level(&game)
@@ -116,6 +129,7 @@ main :: proc() {
 		game.player_icon_texture.id != 0 &&
 		game.player_health_texture.id != 0 &&
 		game.key_texture.id != 0 &&
+		game.ammo_texture.id != 0 &&
 		game.enemy_animations.idle.id != 0 &&
 		game.enemy_animations.run.id != 0 &&
 		game.enemy_animations.attack.id != 0 &&
@@ -126,7 +140,11 @@ main :: proc() {
 		game.gollux_animations.hit.id != 0 &&
 		game.sorcerer_texture.id != 0 &&
 		game.sorcerer_orb_texture.id != 0 &&
-		game.level_background_texture.id != 0 &&
+		game.level_background_images.background1.id != 0 &&
+		game.level_background_images.background2.id != 0 &&
+		game.level_background_images.background3.id != 0 &&
+		game.level_background_images.background4a.id != 0 &&
+		game.level_background_images.background4b.id != 0 &&
 		game.background_tileset.id != 0 &&
 		game.level_tileset.id != 0 &&
 		game.spike_tileset.id != 0

@@ -20,6 +20,7 @@ reset_level :: proc(game: ^Game) {
 	game.player.dropping_through_platform = false
 	game.player.drop_through_platform_y = 0
 	game.player.damage_cooldown = 0
+	game.player.hit_flash_timer = 0
 	game.health_ui_shake_timer = 0
 	game.health_ui_shake_strength = 0
 	game.health_ui_shake_offset = {}
@@ -144,6 +145,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		if rl.IsKeyPressed(.ENTER) {
 			if game.menu_selection == 0 {
 				game.state = .PLAYING
+				game.game_entry_fade_timer = GAME_ENTRY_FADE_DURATION
 			} else {
 				game.state = .TUTORIAL
 			}
@@ -157,6 +159,10 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			advance_boss_entrance_transition(game, LEVEL_PROJECT_PATH, delta_time)
 			return
 		}
+		if game.starting_teleport_phase != .NONE {
+			advance_starting_teleport(game, LEVEL_PROJECT_PATH, delta_time)
+		}
+		game.game_entry_fade_timer = max(0, game.game_entry_fade_timer - delta_time)
 		if game.key_available || game.has_key {
 			game.key_animation_time += delta_time
 		}
@@ -198,6 +204,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 				game.player.damage_cooldown = 0
 			}
 		}
+		game.player.hit_flash_timer = max(0, game.player.hit_flash_timer - delta_time)
 
 		// Move the player before calculating weapon aim and firing.
 		move_left := rl.IsKeyDown(.A) || rl.IsKeyDown(.LEFT)
@@ -205,6 +212,10 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		update_player_movement(game, delta_time, move_left, move_right)
 		damage_player_on_spikes(game)
 		try_collect_key(game)
+		try_collect_ammo(game)
+		if try_starting_teleport(game) {
+			return
+		}
 		if try_begin_boss_entrance_transition(game) {
 			return
 		}

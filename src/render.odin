@@ -127,6 +127,29 @@ draw_key :: proc(game: Game) {
 	)
 }
 
+draw_ammo_pickups :: proc(game: Game) {
+	for pickup in game.ammo_pickups {
+		destination := rl.Rectangle{
+			pickup.position.x,
+			pickup.position.y,
+			pickup.size.x,
+			pickup.size.y,
+		}
+		if game.ammo_texture.id == 0 {
+			rl.DrawRectangleRec(destination, rl.ORANGE)
+			continue
+		}
+		rl.DrawTexturePro(
+			game.ammo_texture,
+			rl.Rectangle{0, 0, f32(game.ammo_texture.width), f32(game.ammo_texture.height)},
+			destination,
+			rl.Vector2{},
+			0,
+			rl.WHITE,
+		)
+	}
+}
+
 // Draw a cast frame from the 200px sorcerer strip, aligned by its feet.
 draw_sorcerer :: proc(game: Game, enemy: Enemy) {
 	frame := 0
@@ -467,6 +490,42 @@ draw_player_health_ui :: proc(game: Game) {
 	}
 }
 
+draw_shotgun_ammo_ui :: proc(game: Game) {
+	scale := screen_scale()
+	font_size := max(1, i32(18 * scale))
+	text := fmt.ctprintf("SHELLS: %d / %d", game.shotgun_ammo, game.balance.shotgun_max_ammo)
+	x := rl.GetRenderWidth() - rl.MeasureText(text, font_size) - i32(16 * scale)
+	y := i32(16 * scale)
+	rl.DrawText(text, x, y, font_size, rl.RAYWHITE)
+}
+
+draw_level_background :: proc(game: Game) {
+	texture := rl.Texture2D{}
+	switch game.level_background.texture_index {
+	case LEVEL_BACKGROUND_1_INDEX:
+		texture = game.level_background_images.background1
+	case LEVEL_BACKGROUND_2_INDEX:
+		texture = game.level_background_images.background2
+	case LEVEL_BACKGROUND_3_INDEX:
+		texture = game.level_background_images.background3
+	case LEVEL_BACKGROUND_4A_INDEX:
+		texture = game.level_background_images.background4a
+	case LEVEL_BACKGROUND_4B_INDEX:
+		texture = game.level_background_images.background4b
+	}
+	if texture.id == 0 || game.level_background.source.width <= 0 {
+		return
+	}
+	rl.DrawTexturePro(
+		texture,
+		game.level_background.source,
+		game.level_background.destination,
+		rl.Vector2{},
+		0,
+		rl.WHITE,
+	)
+}
+
 // Draw the current screen, including the world when gameplay is active.
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
@@ -499,16 +558,7 @@ render_game :: proc(game: Game) {
 		// Follow the player and apply shake to the game world.
 		rl.BeginMode2D(game_camera(game))
 
-		if game.level_background_texture.id != 0 {
-			rl.DrawTexturePro(
-				game.level_background_texture,
-				game.level_background.source,
-				game.level_background.destination,
-				rl.Vector2{},
-				0,
-				rl.WHITE,
-			)
-		}
+		draw_level_background(game)
 
 		// Draw backgrounds first so the main level tiles stay in front.
 		draw_level_tiles(game.background_tileset, game.background_tiles)
@@ -532,6 +582,13 @@ render_game :: proc(game: Game) {
 		draw_level_tiles(game.spike_tileset, game.spike_tiles)
 
 		draw_slash_effect(game)
+		draw_ammo_pickups(game)
+		player_is_flashing :=
+			game.player.hit_flash_timer > 0 && int(game.player.hit_flash_timer * 20) % 2 == 0
+		player_tint := rl.WHITE
+		if player_is_flashing {
+			player_tint = rl.Color{255, 115, 115, 255}
+		}
 
 		// Draw the current sprite frame, flipping it when the player aims left.
 		if game.weapon_mode == .SWORD && game.armed_player_texture.id != 0 {
@@ -560,7 +617,7 @@ render_game :: proc(game: Game) {
 				},
 				rl.Vector2{},
 				0,
-				rl.WHITE,
+				player_tint,
 			)
 		} else if game.player_texture.id != 0 {
 			source_width := f32(PLAYER_SPRITE_FRAME_WIDTH)
@@ -584,9 +641,13 @@ render_game :: proc(game: Game) {
 				},
 				rl.Vector2{},
 				0,
-				rl.WHITE,
+				player_tint,
 			)
 		} else {
+			player_color := rl.SKYBLUE
+			if player_is_flashing {
+				player_color = rl.RED
+			}
 			rl.DrawRectangleRec(
 				rl.Rectangle{
 					game.player.position.x,
@@ -594,7 +655,7 @@ render_game :: proc(game: Game) {
 					f32(PLAYER_WIDTH),
 					f32(PLAYER_HEIGHT),
 				},
-				rl.SKYBLUE,
+				player_color,
 			)
 		}
 		draw_key(game)
@@ -691,22 +752,50 @@ render_game :: proc(game: Game) {
 
 		rl.EndMode2D()
 		draw_player_health_ui(game)
+		draw_shotgun_ammo_ui(game)
 	}
 	if game.debug_mode {
 		draw_debug_overlay(game)
 	}
+	fade_amount := f32(0)
+	if game.game_entry_fade_timer > 0 {
+		fade_amount = game.game_entry_fade_timer / GAME_ENTRY_FADE_DURATION
+	}
 	if game.boss_transition_phase != .NONE {
-		fade_amount := f32(1)
+		boss_fade_amount := f32(1)
 		switch game.boss_transition_phase {
 		case .NONE:
-			fade_amount = 0
+			boss_fade_amount = 0
 		case .FADE_OUT:
-			fade_amount = clamp(game.boss_transition_timer / BOSS_FADE_DURATION, 0, 1)
+			boss_fade_amount = clamp(game.boss_transition_timer / BOSS_FADE_DURATION, 0, 1)
 		case .BLACK_HOLD:
-			fade_amount = 1
+			boss_fade_amount = 1
 		case .FADE_IN:
-			fade_amount = 1 - clamp(game.boss_transition_timer / BOSS_FADE_DURATION, 0, 1)
+			boss_fade_amount = 1 - clamp(game.boss_transition_timer / BOSS_FADE_DURATION, 0, 1)
 		}
+		fade_amount = max(fade_amount, boss_fade_amount)
+	}
+	if game.starting_teleport_phase != .NONE {
+		teleport_fade_amount := f32(1)
+		switch game.starting_teleport_phase {
+		case .NONE:
+			teleport_fade_amount = 0
+		case .FADE_OUT:
+			teleport_fade_amount = clamp(
+				game.starting_teleport_timer / STARTING_TELEPORT_FADE_DURATION,
+				0,
+				1,
+			)
+		case .FADE_IN:
+			teleport_fade_amount = 1 - clamp(
+				game.starting_teleport_timer / STARTING_TELEPORT_FADE_DURATION,
+				0,
+				1,
+			)
+		}
+		fade_amount = max(fade_amount, teleport_fade_amount)
+	}
+	if fade_amount > 0 {
 		rl.DrawRectangle(
 			0,
 			0,
