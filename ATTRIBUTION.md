@@ -50,15 +50,15 @@ All third-party assets, and tools used in this project that were not created by 
 
 ## Code / AI Usage
 
-Model used: Github Copilot
+**Model used:** GitHub Copilot
 
-- Copilot was used to understand and impliment shotgun mechanics
-- Copilot was used to generate test .odin files 
-- Sprite Sheet assistance with animated impact frames
-- Syntax Errors Resolvements
-- Assistance with AI movement and behavior
+- I used Copilot to help understand and implement the shotgun's firing, recoil, and ammo behavior. I chose how those mechanics should work in the game and refined them as the project changed.
+- Copilot helped draft Odin tests and explain compiler or syntax errors. The tests and builds were used to check changes, and failures sometimes showed that an assumption or an older test expectation needed to be revisited.
+- I provided the boss sprite guide and used Copilot's help to connect its frame timings and hitboxes to the game. I also directed changes to enemy behavior, such as how Knights, Sorcerers, and the boss should react to the player.
+- I used Copilot to work through LDtk loading, sprite animation, and collision issues, including the differences between walls, one-way platforms, spikes, and projectile hitboxes. I still made the level layouts and decided what I wanted those systems to do.
+- Copilot also helped with debugging and follow-up features such as the boss health bar, menus, music, and death and victory screens. I described the intended behavior, then asked for adjustments when the result did not match what I wanted.
 
-
+Copilot was a development aid, not a replacement for my decisions. I chose the features, supplied assets and design details, and guided revisions. I also learned that accepting help without understanding how systems connect can make later changes harder, so I need to spend more time reading, testing, and documenting the code myself.
 
 
 ---
