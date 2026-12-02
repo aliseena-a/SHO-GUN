@@ -682,6 +682,67 @@ draw_player_health_ui :: proc(game: Game) {
 	}
 }
 
+// The boss HUD belongs only to the active fight in level 5.
+boss_health_ui_visible :: proc(game: Game) -> bool {
+	return game.state == .PLAYING &&
+	       game.level_index == BOSS_DESTINATION_LEVEL &&
+	       game.boss.active &&
+	       game.boss.health > 0
+}
+
+// Draw a screen-space name and health bar that shrink with boss health.
+draw_boss_health_ui :: proc(game: Game) {
+	if !boss_health_ui_visible(game) {
+		return
+	}
+
+	scale := screen_scale()
+	bar_width := 420 * scale
+	bar_height := 18 * scale
+	bar_x := (f32(rl.GetRenderWidth()) - bar_width) / 2
+	bar_y := i32(42 * scale)
+	name := cstring("DEMON LORD")
+	name_font_size := max(1, i32(24 * scale))
+	name_x := (rl.GetRenderWidth() - rl.MeasureText(name, name_font_size)) / 2
+	rl.DrawText(name, name_x, i32(12 * scale), name_font_size, rl.RAYWHITE)
+
+	bar := rl.Rectangle{bar_x, f32(bar_y), bar_width, bar_height}
+	rl.DrawRectangleRec(bar, rl.Color{30, 18, 22, 230})
+	fill_width := bar_width * clamp(game.boss.health / FIRE_DEMON_HEALTH, 0, 1)
+	if fill_width > 0 {
+		rl.DrawRectangleRec(
+			rl.Rectangle{bar_x, f32(bar_y), fill_width, bar_height},
+			rl.Color{210, 48, 36, 255},
+		)
+	}
+	rl.DrawRectangleLinesEx(bar, max(1, scale * 2), rl.Color{255, 215, 150, 255})
+}
+
+draw_death_player_icon :: proc(game: Game) {
+	scale := screen_scale()
+	size := 128 * scale
+	margin := 24 * scale
+	icon_x := margin
+	icon_y := f32(rl.GetRenderHeight()) - margin - size
+	rl.DrawRectangleRec(
+		rl.Rectangle{icon_x - 8 * scale, icon_y - 8 * scale, size + 16 * scale, size + 16 * scale},
+		rl.Color{35, 18, 25, 230},
+	)
+	if game.player_icon_texture.id != 0 {
+		rl.DrawTexturePro(
+			game.player_icon_texture,
+			rl.Rectangle{f32(player_health_icon_frame(0) * 16), 0, 16, 16},
+			rl.Rectangle{icon_x, icon_y, size, size},
+			rl.Vector2{},
+			0,
+			rl.WHITE,
+		)
+	} else {
+		rl.DrawRectangleRec(rl.Rectangle{icon_x, icon_y, size, size}, rl.DARKGRAY)
+		rl.DrawText("X", i32(icon_x + size / 2 - 16), i32(icon_y + size / 2 - 32), 64, rl.RED)
+	}
+}
+
 draw_shotgun_ammo_ui :: proc(game: Game) {
 	scale := screen_scale()
 	font_size := max(1, i32(18 * scale))
@@ -729,23 +790,75 @@ render_game :: proc(game: Game) {
 		draw_centered_text("SHO-GUN", 150, 56, rl.RAYWHITE)
 		if game.menu_selection == 0 {
 			draw_centered_text("> START GAME", 320, 24, rl.SKYBLUE)
-			draw_centered_text("  TUTORIAL", 360, 24, rl.LIGHTGRAY)
 		} else {
 			draw_centered_text("  START GAME", 320, 24, rl.LIGHTGRAY)
+		}
+		if game.menu_selection == 1 {
 			draw_centered_text("> TUTORIAL", 360, 24, rl.SKYBLUE)
+		} else {
+			draw_centered_text("  TUTORIAL", 360, 24, rl.LIGHTGRAY)
+		}
+		if game.menu_selection == 2 {
+			draw_centered_text("> SETTINGS", 400, 24, rl.SKYBLUE)
+		} else {
+			draw_centered_text("  SETTINGS", 400, 24, rl.LIGHTGRAY)
 		}
 		if game.assets_loaded {
 			draw_centered_text("Assets loaded", WINDOW_HEIGHT - 34, 18, rl.GREEN)
 		} else {
 			draw_centered_text("Asset loading failed", WINDOW_HEIGHT - 34, 18, rl.RED)
 		}
+	case .SETTINGS:
+		draw_centered_text("SETTINGS", 120, 42, rl.RAYWHITE)
+		difficulty_color := rl.LIGHTGRAY
+		difficulty_prefix := cstring("  ")
+		if game.settings_menu_selection == 0 {
+			difficulty_color = rl.SKYBLUE
+			difficulty_prefix = "> "
+		}
+		difficulty_name := cstring("NORMAL")
+		if game.difficulty == .HARD {
+			difficulty_name = "HARD (1 HP)"
+		}
+		draw_centered_text(
+			fmt.ctprintf("{}DIFFICULTY: {}", difficulty_prefix, difficulty_name),
+			220,
+			24,
+			difficulty_color,
+		)
+
+		volume_color := rl.LIGHTGRAY
+		volume_prefix := cstring("  ")
+		if game.settings_menu_selection == 1 {
+			volume_color = rl.SKYBLUE
+			volume_prefix = "> "
+		}
+		volume_percent := int(game.music_volume * 100)
+		draw_centered_text(
+			fmt.ctprintf("%sMUSIC VOLUME: %d%%", volume_prefix, volume_percent),
+			265,
+			24,
+			volume_color,
+		)
+		draw_centered_text("UP/DOWN: SELECT   LEFT/RIGHT: ADJUST", 350, 18, rl.LIGHTGRAY)
+		draw_centered_text("ENTER: TOGGLE DIFFICULTY   E/ESC: BACK", 380, 18, rl.LIGHTGRAY)
 	case .TUTORIAL:
 		draw_centered_text("TUTORIAL", 110, 42, rl.RAYWHITE)
 		draw_centered_text("A/D: MOVE   SPACE: JUMP   LEFT CLICK: SHOOT + RECOIL", 200, 24, rl.LIGHTGRAY)
 		draw_centered_text("Q: SWITCH   SWORD: CLICK LIGHT / HOLD GROUP / RIGHT CLICK REGULAR", 240, 18, rl.LIGHTGRAY)
+	case .GAME_OVER:
+		rl.DrawRectangle(0, 0, rl.GetRenderWidth(), rl.GetRenderHeight(), rl.Color{0, 0, 0, 0})
+		draw_centered_text("YOU DIED", 145, 64, rl.RED)
+		draw_centered_text("Press E to return to the menu", 235, 24, rl.RAYWHITE)
+		draw_centered_text("Press SPACE to start over", 275, 24, rl.RED)
+		draw_death_player_icon(game)
+	case .VICTORY:
+		draw_centered_text("YOU'VE WON", 145, 64, rl.GREEN)
+		draw_centered_text("Press E to return to the menu", 235, 24, rl.RAYWHITE)
+		draw_centered_text("Press SPACE to start over", 275, 24, rl.GREEN)
 	case .PAUSED:
 		draw_centered_text("GAME PAUSED", 200, 40, rl.RAYWHITE)
-		draw_centered_text("Press M/Enter to resume, ESC to exit", 270, 20, rl.SKYBLUE)
+		draw_centered_text("M/Enter/ESC: Resume   E: Return to menu", 270, 20, rl.SKYBLUE)
 	case .PLAYING:
 		// Follow the player and apply shake to the game world.
 		rl.BeginMode2D(game_camera(game))
@@ -950,6 +1063,7 @@ render_game :: proc(game: Game) {
 		}
 
 		rl.EndMode2D()
+		draw_boss_health_ui(game)
 		draw_player_health_ui(game)
 		draw_shotgun_ammo_ui(game)
 	}
@@ -1001,6 +1115,26 @@ render_game :: proc(game: Game) {
 			rl.GetRenderWidth(),
 			rl.GetRenderHeight(),
 			rl.Color{0, 0, 0, u8(fade_amount * 255)},
+		)
+	}
+	if game.death_fade_active {
+		death_fade_amount := clamp(game.death_fade_timer / DEATH_FADE_DURATION, 0, 1)
+		rl.DrawRectangle(
+			0,
+			0,
+			rl.GetRenderWidth(),
+			rl.GetRenderHeight(),
+			rl.Color{0, 0, 0, u8(death_fade_amount * 255)},
+		)
+	}
+	if game.victory_fade_active {
+		victory_fade_amount := clamp(game.victory_fade_timer / VICTORY_FADE_DURATION, 0, 1)
+		rl.DrawRectangle(
+			0,
+			0,
+			rl.GetRenderWidth(),
+			rl.GetRenderHeight(),
+			rl.Color{0, 0, 0, u8(victory_fade_amount * 255)},
 		)
 	}
 }

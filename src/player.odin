@@ -35,6 +35,7 @@ player_health_icon_frame :: proc(health: int) -> int {
 	return min(3, max(0, 3 - health))
 }
 
+// Apply health loss and the shared flash, knockback, and UI feedback.
 damage_player :: proc(game: ^Game, damage: int, source_position: rl.Vector2) {
 	if game.debug_mode || damage <= 0 || game.player.health <= 0 {
 		return
@@ -93,6 +94,7 @@ damage_player_on_spikes :: proc(game: ^Game) {
 	}
 }
 
+// Begin dropping only when the player is standing on a platform.
 start_player_drop_through_platform :: proc(game: ^Game) -> bool {
 	if !game.player.grounded {
 		return false
@@ -126,6 +128,7 @@ update_player_platform_drop :: proc(player: ^Player) {
 	}
 }
 
+// Keep horizontal movement from pushing the player through Gollux.
 resolve_player_gollux_horizontal_collisions :: proc(game: ^Game, horizontal_delta: f32) {
 	for enemy in game.enemies {
 		if !enemy.is_gollux || enemy.state == .DEAD {
@@ -150,6 +153,7 @@ resolve_player_gollux_horizontal_collisions :: proc(game: ^Game, horizontal_delt
 	}
 }
 
+// Keep the player from walking through the boss while it is alive.
 resolve_player_boss_horizontal_collision :: proc(game: ^Game, horizontal_delta: f32) {
 	if !game.boss.active || game.boss.health <= 0 {
 		return

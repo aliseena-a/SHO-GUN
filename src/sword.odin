@@ -124,6 +124,7 @@ damage_enemies_with_sword :: proc(game: ^Game) {
 		}
 	}
 	if game.boss.active && game.boss.health > 0 {
+		// Measure range to the nearest point on the large boss hurtbox, not its center.
 		boss_box := boss_hurtbox(game.boss)
 		closest_point := rl.Vector2{
 			clamp(player_center.x, boss_box.x, boss_box.x + boss_box.width),

@@ -16,6 +16,7 @@ SORCERER_DEATH_DURATION :: 0.6
 SORCERER_ORB_FRAME_COUNT :: 5
 SORCERER_ORB_ANIMATION_FPS :: 12.0
 
+// Launch an orb from the Sorcerer toward the player's current position.
 spawn_sorcerer_orb :: proc(game: ^Game, enemy: Enemy) {
 	player_center := rl.Vector2{
 		game.player.position.x + f32(PLAYER_WIDTH) / 2,
@@ -46,6 +47,7 @@ spawn_sorcerer_orb :: proc(game: ^Game, enemy: Enemy) {
 	})
 }
 
+// Keep retreating Sorcerers on the support surface they currently occupy.
 sorcerer_limit_to_support :: proc(game: Game, enemy: Enemy, next_x: f32) -> f32 {
 	enemy_bottom := enemy.position.y + SORCERER_HEIGHT
 	for platform in game.platforms {
@@ -79,6 +81,7 @@ sorcerer_limit_to_support :: proc(game: Game, enemy: Enemy, next_x: f32) -> f32 
 	return next_x
 }
 
+// Move the Sorcerer from a hit without letting it leave its supporting surface.
 apply_sorcerer_knockback :: proc(game: Game, enemy: ^Enemy, delta_time: f32) {
 	if enemy.knockback_velocity.x == 0 {
 		return
@@ -112,6 +115,7 @@ apply_sorcerer_knockback :: proc(game: Game, enemy: ^Enemy, delta_time: f32) {
 	}
 }
 
+// Apply gravity and land the Sorcerer on solid walls or one-way platforms.
 update_sorcerer_physics :: proc(game: Game, enemy: ^Enemy, delta_time: f32) {
 	previous_y := enemy.position.y
 	enemy.velocity_y += GRAVITY * delta_time

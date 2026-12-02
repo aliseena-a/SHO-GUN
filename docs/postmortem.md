@@ -1,58 +1,23 @@
 # Project Postmortem
 
-## Project summary
+## Mechanic
 
-SHO-GUN is a 2D platformer made with Odin, raylib, and LDtk. Its central idea is a shotgun whose recoil can damage enemies and move the player. The sword provides a close-range alternative, while Knight and Sorcerer enemies create different combat situations. The game has three levels connected by portals.
+SHO-GUN is a 2D action platformer where the shotgun's recoil is also a movement tool, and the sword gives the player a close-range option.
+
+## Course patterns and techniques
+
+- **AI decision-making:** I used states to organize enemy behavior. A Knight can patrol, chase, attack, get hurt, or die, depending on what is happening in the game. This gave me a clear way to decide what an enemy should do in different situations. The boss needed more involved behavior, but the same idea helped keep its movement and attacks organized.
+- **Rendering with LDtk and sprites:** I used LDtk to build levels and place entities such as enemies and player starts, then used sprite sheets for animations. Keeping level layout in LDtk meant I could change the level without rebuilding it all in code. I also looked back at side quests like Ninja Village as references for what I had learned before, while adapting those lessons to this project.
+- **Collision:** I had to treat walls, platforms, hazards, projectiles, and enemy hitboxes differently. For example, a projectile should stop at a wall but pass through a one-way platform. Separating those cases helped movement and combat behave more consistently.
 
 ## What went well
 
 - The shotgun recoil became a distinctive mechanic because each shot can help reposition the player as well as damage enemies.
-- Combining the shotgun and sword gives combat more variety. Sorcerer homing orbs and enemy behaviors add further challenge.
-- LDtk made it practical to build and revise level layouts, portals, player starts, platforms, walls, and spikes.
-- Iterative playtesting and feedback helped identify concrete improvements, including level issues, missing spike art, and proper UI displays.
-- Focused Odin tests helped verify gameplay behavior and catch regressions while features were being added.
+- Combining the shotgun and sword gave combat more variety. Different enemy behaviors and the boss also gave me a reason to use both weapons.
+- I got the main pieces working together, including LDtk levels, enemy behaviors, two weapons, and a final boss. Playtesting and feedback helped me identify specific problems and make improvements.
 
-## Development highlights
+## What did not go well
 
-- Added player movement, gravity, jumping, weapon aiming, animation, and screen shake.
-- Built shotgun combat around multiple pellets and recoil, then added sword slashes with light, regular, and held group attacks.
-- Made shotgun pellets pass through one-way platforms like the Sorcerer orbs while still colliding with solid walls.
-- Added Knight enemy states and balance settings, along with Sorcerer homing orbs and behavior changes: gravity, stopping to cast, slowly backing away, and staying on platforms.
-- Moved gameplay tuning into an external JSON balance file so values such as health, movement speed, enemy stats, and weapon behavior can be adjusted separately from game logic.
-- Built LDtk loading for world tiles, walls, one-way platforms, enemies, portals, player starts, and spike hazards. Portal starts account for which level the player came from, including two distinct return routes into Level 0.
-- Added spike damage using IntGrid value 3, then loaded the separate spike tile layer and tileset so the hazards are visible as well as functional.
-- Added drop-through behavior for one-way platforms, a debug mode on F3, and a five-health HUD with the four-state player icon, health sprites, damage shake, and low-health flicker.
-
-## Challenges and changes in direction
-
-- The larger LDtk levels exposed assumptions that the game world was always 960x540. Player movement and shotgun pellets used window bounds, so behavior broke outside that area. The relevant limits were changed to use the active level size.
-- Level collision and visual art are separate LDtk data. Spike IntGrid cells could damage the player while the visual spike tiles remained invisible until their own layer and tileset were loaded.
-- Sprites seemed missing. At that time, neither level had Enemy1 or Enemy2 entities, so enemy sprites could not appear there until enemies were placed. The tile artwork and gameplay bounds were separate issues.
-- Ramp support, I just couldn't figure out how to 
-
-## Results
-
-The project now has a playable combat loop, two weapon styles, Knight and Sorcerer behaviors, a multi-level portal flow, LDtk collision and artwork loading, spike hazards, and one-way platforms. The player starts with three health points, displayed with the provided sprites. The F3 debug view shows runtime information and collision outlines.
-
-## Lessons learned
-
-- Treat screen dimensions and world dimensions as different things. Test movement, camera behavior, and projectiles in every level size.
-- Test both the collision data and the visual layers when adding LDtk features.
-- Use LDtk identifiers and destination fields deliberately; levels with multiple entrances need explicit spawn routing.
-- Keep shared effects such as player damage in one place so health, invulnerability cooldown, and UI feedback stay synchronized.
-- Confirm whether missing sprites are caused by rendering, bounds, or simply absent level entities before changing assets or code.
-- Revisit prototypes when they no longer fit the desired game.
-
-## Planned improvements
-
-- Add an ammo counter so players can tell how many shotgun shots remain.
-- Improve UI readability and add a clear indicator when switching between the sword and shotgun.
-- Review boundaries and camera framing so ammo and important sprites remain visible.
-- Add more obstacles and finish filling out the levels.
-- Place enemies in Levels 1 and 2 if those levels are intended to have enemy encounters.
-
-## Features to keep
-
-- Keep the shotgun recoil mechanic because it supports both combat and movement.
-- Keep the sword-and-shotgun combination and Sorcerer homing orbs because they make combat more varied.
-- Keep the LDtk workflow.
+- Halfway through, I became reluctant to make changes and started losing track of how parts of the game interacted. One example was boss damage. A hit could involve weapon collision, boss health, hurt or death animations, and the health bar. I did not always understand all those connections, so I had to spend time tracing them again.
+- I did not plan the architecture or document the systems well at the start. I mostly followed ideas as they came up. That made the code harder to understand as the project grew, and I had to organize parts of it later.
+- I spent more time on presentation than I intended, including designing levels in LDtk, finding assets, and making them work in the game. Tuning enemy, projectile, and player values was also tedious. As a result, I did not get to ideas I wanted to implement, such as dialogue and more level changes.

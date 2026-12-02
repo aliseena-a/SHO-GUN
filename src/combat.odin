@@ -23,10 +23,13 @@ shotgun_damage_at_distance :: proc(settings: Balance_Settings, distance: f32) ->
 fire_shotgun :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) {
 	// Fire six projectiles in a spread toward the cursor when clicked.
 	if game.weapon_mode == .SHOTGUN && rl.IsMouseButtonPressed(.LEFT) {
-		fire_shotgun_burst(game, shotgun_anchor, mouse_position)
+		if fire_shotgun_burst(game, shotgun_anchor, mouse_position) {
+			rl.PlaySound(game.shotgun_sound)
+		}
 	}
 }
 
+// Spend one shell, apply recoil, and create the spread of pellet projectiles.
 fire_shotgun_burst :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) -> bool {
 	if game.weapon_mode != .SHOTGUN || game.shotgun_ammo <= 0 {
 		return false
@@ -197,6 +200,7 @@ steer_sorcerer_orb :: proc(orb: ^Sorcerer_Orb, target: rl.Vector2, delta_time: f
 	orb.homing_time = max(0, orb.homing_time - delta_time)
 }
 
+// Move orbs, steer them while homing, and remove them after collisions or timeout.
 update_sorcerer_orbs :: proc(game: ^Game, delta_time: f32) {
 	player_rect := rl.Rectangle{
 		game.player.position.x,

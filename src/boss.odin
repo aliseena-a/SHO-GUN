@@ -3,7 +3,7 @@ package sho_gun
 import math "core:math"
 import rl "vendor:raylib"
 
-FIRE_DEMON_HEALTH :: 30.0
+FIRE_DEMON_HEALTH :: 100.0
 FIRE_DEMON_SWORD_DAMAGE :: 1.0
 FIRE_DEMON_SHOTGUN_DAMAGE :: 1.0
 FIRE_DEMON_ATTACK_DAMAGE :: 1
@@ -94,6 +94,7 @@ boss_animation_duration :: proc(animation: Boss_Animation) -> f32 {
 	return duration
 }
 
+// Resolve a frame by its authored duration instead of assuming a fixed frame rate.
 boss_animation_frame :: proc(animation: Boss_Animation, elapsed: f32) -> int {
 	times := boss_frame_times(animation)
 	time := max(0, elapsed)
@@ -112,6 +113,7 @@ boss_animation_frame :: proc(animation: Boss_Animation, elapsed: f32) -> int {
 	return len(times) - 1
 }
 
+// Sum the authored frame times before a chosen frame.
 boss_frame_start :: proc(animation: Boss_Animation, frame: int) -> f32 {
 	time := f32(0)
 	times := boss_frame_times(animation)
@@ -181,6 +183,7 @@ boss_start_animation :: proc(boss: ^Boss, animation: Boss_Animation) {
 	}
 }
 
+// Apply damage, hit feedback, knockback, and the matching hurt or death animation.
 damage_boss :: proc(boss: ^Boss, damage, attack_direction_x: f32) {
 	if !boss.active || boss.health <= 0 || damage <= 0 {
 		return
@@ -211,6 +214,7 @@ boss_player_in_range :: proc(boss: Boss, player: Player) -> bool {
 	return math.abs(player_center_x - boss.position.x) <= FIRE_DEMON_ATTACK_RANGE
 }
 
+// Apply at most one hit for each attack and respect the player's damage cooldown.
 boss_apply_attack_hit :: proc(game: ^Game, boss: ^Boss, frame: int) {
 	if boss.attack_hit_applied || game.player.damage_cooldown > 0 {
 		return
@@ -230,6 +234,7 @@ boss_apply_attack_hit :: proc(game: ^Game, boss: ^Boss, frame: int) {
 	boss.attack_hit_applied = true
 }
 
+// Check each active hitbox frame so a long frame cannot skip the impact.
 boss_resolve_attack_hits :: proc(game: ^Game, boss: ^Boss, previous_time, current_time: f32) {
 	first_frame, last_frame := 3, 5
 	impact_frame := 4
@@ -255,6 +260,7 @@ boss_resolve_attack_hits :: proc(game: ^Game, boss: ^Boss, previous_time, curren
 	}
 }
 
+// Move the boss only for the portion of the update spent on active attack frames.
 boss_apply_attack_lunge :: proc(game: ^Game, boss: ^Boss, previous_time, current_time: f32) {
 	first_frame, last_frame := 3, 5
 	if boss.animation == .ATTACK {
@@ -288,6 +294,7 @@ boss_player_rect :: proc(game: Game) -> rl.Rectangle {
 	}
 }
 
+// Clamp movement against the level edges, walls, and player; report blocked movement.
 boss_move_horizontal :: proc(game: ^Game, boss: ^Boss, delta_x: f32) -> bool {
 	if delta_x == 0 {
 		return false
@@ -344,6 +351,7 @@ boss_move_horizontal :: proc(game: ^Game, boss: ^Boss, delta_x: f32) -> bool {
 	return blocked
 }
 
+// Move toward the player along the horizontal axis.
 boss_move :: proc(game: ^Game, boss: ^Boss, distance_x, speed, delta_time: f32) {
 	direction := f32(1)
 	if distance_x < 0 {
@@ -352,6 +360,7 @@ boss_move :: proc(game: ^Game, boss: ^Boss, distance_x, speed, delta_time: f32) 
 	boss_move_horizontal(game, boss, direction * speed * delta_time)
 }
 
+// Apply knockback and gravity, then resolve landings against walls and platforms.
 boss_update_physics :: proc(game: ^Game, boss: ^Boss, delta_time: f32) {
 	if game.level_size.x <= 0 || game.level_size.y <= 0 {
 		return
@@ -410,6 +419,7 @@ boss_update_physics :: proc(game: ^Game, boss: ^Boss, delta_time: f32) {
 	}
 }
 
+// Send each one-shot animation to the next appropriate boss state.
 boss_finish_animation :: proc(boss: ^Boss) {
 	#partial switch boss.animation {
 	case .IDLE_TO_RUN:

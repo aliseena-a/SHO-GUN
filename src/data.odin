@@ -221,13 +221,32 @@ Starting_Teleport_Phase :: enum {
 	FADE_IN,
 }
 
+// Top-level screens and modes handled by the game loop.
 Game_State :: enum {
 	TITLE,
 	TUTORIAL,
 	PLAYING,
 	PAUSED,
+	GAME_OVER,
+	VICTORY,
+	SETTINGS,
 }
 
+// Difficulty changes the player's starting health; hard mode is one hit point.
+Difficulty :: enum {
+	NORMAL,
+	HARD,
+}
+
+// Identifies the stream that should currently be playing.
+Background_Music_Track :: enum {
+	NONE,
+	CAMPING,
+	MAZE,
+	BATTLE,
+}
+
+// Tunable gameplay values loaded from the external balance JSON.
 Balance_Settings :: struct {
 	player_health: int,
 	player_speed: f32,
@@ -288,8 +307,25 @@ Balance_Settings :: struct {
 Game :: struct {
 	state:     Game_State,
 	menu_selection: int,
+	settings_menu_selection: int,
+	difficulty: Difficulty,
+	music_volume: f32,
 	assets_loaded: bool,
 	debug_mode: bool,
+	shotgun_sound: rl.Sound,
+	death_sound: rl.Sound,
+	death_fade_active: bool,
+	death_fade_timer: f32,
+	victory_sound: rl.Sound,
+	victory_delay_active: bool,
+	victory_delay_timer: f32,
+	victory_fade_active: bool,
+	victory_fade_timer: f32,
+	camping_music: rl.Music,
+	maze_music: rl.Music,
+	battle_music: rl.Music,
+	background_music_track: Background_Music_Track,
+	background_music_paused: bool,
 	balance: Balance_Settings,
 	hit_stop_timer: f32,
 	shake_timer: f32,

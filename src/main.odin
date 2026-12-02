@@ -8,7 +8,9 @@ WINDOW_HEIGHT :: 540
 // Build the game data, load assets, and run the update/draw loop.
 main :: proc() {
 	game := Game{
-		state   = .TITLE,
+		state = .TITLE,
+		difficulty = .NORMAL,
+		music_volume = 1,
 		player  = Player{
 			position = rl.Vector2{70, WINDOW_HEIGHT - 94},
 		},
@@ -47,7 +49,50 @@ main :: proc() {
 
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "SHO-GUN")
 	defer rl.CloseWindow()
+	rl.InitAudioDevice()
+	defer rl.CloseAudioDevice()
 	rl.SetTargetFPS(60)
+	// Load effects and looping music after audio is initialized.
+	game.shotgun_sound = rl.LoadSound(
+		"..\\assets\\audio\\Snake's SECOND Authentic Gun Sounds\\Full Sounds\\20 Gauge\\MP3\\20 Gauge Single.mp3",
+	)
+	defer rl.UnloadSound(game.shotgun_sound)
+	if !rl.IsSoundReady(game.shotgun_sound) {
+		panic("Could not load shotgun firing sound")
+	}
+	game.death_sound = rl.LoadSound(
+		"..\\assets\\audio\\400 Sounds Pack\\Musical Effects\\harpsichord_defeated.wav",
+	)
+	defer rl.UnloadSound(game.death_sound)
+	game.victory_sound = rl.LoadSound(
+		"..\\assets\\audio\\400 Sounds Pack\\Musical Effects\\harpsichord_mystery.wav",
+	)
+	defer rl.UnloadSound(game.victory_sound)
+	game.camping_music = rl.LoadMusicStream(
+		"..\\assets\\audio\\DevilTowerRPG\\06. Surt R. -- Camping.mp3",
+	)
+	defer rl.UnloadMusicStream(game.camping_music)
+	if !rl.IsMusicReady(game.camping_music) {
+		panic("Could not load Camping background music")
+	}
+	game.camping_music.looping = true
+	game.maze_music = rl.LoadMusicStream(
+		"..\\assets\\audio\\DevilTowerRPG\\08. Surt R. -- Maze [Middle Floors].mp3",
+	)
+	defer rl.UnloadMusicStream(game.maze_music)
+	if !rl.IsMusicReady(game.maze_music) {
+		panic("Could not load Maze background music")
+	}
+	game.maze_music.looping = true
+	game.battle_music = rl.LoadMusicStream(
+		"..\\assets\\audio\\DevilTowerRPG\\11. Surt R. -- Battle Against The Devil.mp3",
+	)
+	defer rl.UnloadMusicStream(game.battle_music)
+	if !rl.IsMusicReady(game.battle_music) {
+		panic("Could not load Battle Against The Devil background music")
+	}
+	game.battle_music.looping = true
+	set_music_volume(&game, game.music_volume)
 	if !load_balance_settings(&game.balance, "../assets/config/balance.json") {
 		panic("Could not load gameplay balance settings")
 	}
@@ -200,13 +245,14 @@ main :: proc() {
 		game.spike_tileset.id != 0
 
 
-	// Each frame updates gameplay first, then draws the current state.
+	// Update gameplay, sync music to the new state, then draw the frame.
 	for !rl.WindowShouldClose() {
 		if rl.IsKeyPressed(.F11) {
         	rl.ToggleFullscreen()
     	}
 
 		update_game(&game, rl.GetFrameTime())
+		update_background_music(&game)
 		render_game(game)
 	}
 }

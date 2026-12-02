@@ -268,6 +268,129 @@ test_level_six_spawn_and_starting_teleport :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_background_music_follows_game_level :: proc(t: ^testing.T) {
+	game := Game{
+		state = .PLAYING,
+		level_index = 0,
+		player = Player{health = 3},
+	}
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.MAZE)
+
+	game.level_index = STARTING_LEVEL_INDEX
+	testing.expect_value(
+		t,
+		background_music_for_game(game),
+		Background_Music_Track.CAMPING,
+	)
+
+	game.level_index = BOSS_DESTINATION_LEVEL
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.BATTLE)
+
+	game.level_index = STARTING_ZONE_LEVEL_INDEX
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.MAZE)
+	game.level_index = 1
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.MAZE)
+	game.state = .PAUSED
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.MAZE)
+
+	game.level_index = -1
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.NONE)
+	game.level_index = 0
+	game.player.health = 0
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.NONE)
+	game.player.health = 3
+	game.death_fade_active = true
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.NONE)
+	game.state = .TITLE
+	game.level_index = 0
+	testing.expect_value(t, background_music_for_game(game), Background_Music_Track.NONE)
+}
+
+@(test)
+test_music_volume_is_clamped_to_zero_through_one :: proc(t: ^testing.T) {
+	testing.expect_value(t, clamp_music_volume(-0.2), 0)
+	testing.expect_value(t, clamp_music_volume(0.65), 0.65)
+	testing.expect_value(t, clamp_music_volume(1.2), 1)
+}
+
+@(test)
+test_death_restart_returns_to_starting_level :: proc(t: ^testing.T) {
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
+	game.balance.player_health = 3
+	game.balance.shotgun_starting_ammo = 24
+	game.player.health = 0
+	game.shotgun_ammo = 0
+	game.has_key = true
+	game.state = .GAME_OVER
+
+	if !testing.expect(t, restart_game_from_start(&game, "assets/levels/world.ldtk")) {
+		return
+	}
+	testing.expect_value(t, game.state, Game_State.PLAYING)
+	testing.expect_value(t, game.level_index, STARTING_LEVEL_INDEX)
+	testing.expect_value(t, game.player.position, game.player_spawn)
+	testing.expect_value(t, game.player.health, 3)
+	testing.expect_value(t, game.shotgun_ammo, 24)
+	testing.expect(t, !game.has_key)
+	testing.expect_value(t, game.game_entry_fade_timer, GAME_ENTRY_FADE_DURATION)
+}
+
+@(test)
+test_death_screen_returns_to_title_menu :: proc(t: ^testing.T) {
+	game := Game{state = .GAME_OVER, menu_selection = 1}
+	return_to_title_menu(&game)
+	testing.expect_value(t, game.state, Game_State.TITLE)
+	testing.expect_value(t, game.menu_selection, 0)
+}
+
+@(test)
+test_hard_difficulty_resets_player_to_one_health :: proc(t: ^testing.T) {
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
+	game.balance.player_health = 8
+	game.difficulty = .HARD
+
+	reset_level(&game)
+	testing.expect_value(t, game.player.health, 1)
+
+	game.difficulty = .NORMAL
+	reset_level(&game)
+	testing.expect_value(t, game.player.health, 8)
+}
+
+@(test)
+test_death_fade_completes_before_showing_screen :: proc(t: ^testing.T) {
+	game := Game{state = .PLAYING}
+	begin_player_death_fade(&game)
+
+	testing.expect(t, !advance_player_death_fade(&game, DEATH_FADE_DURATION - 0.5))
+	testing.expect_value(t, game.state, Game_State.PLAYING)
+	testing.expect_value(t, game.death_fade_timer, DEATH_FADE_DURATION - 0.5)
+	testing.expect(t, advance_player_death_fade(&game, 0.5))
+	testing.expect_value(t, game.state, Game_State.GAME_OVER)
+	testing.expect(t, !game.death_fade_active)
+}
+
+@(test)
+test_victory_screen_waits_then_fades_in :: proc(t: ^testing.T) {
+	game := Game{state = .PLAYING}
+	begin_victory_sequence(&game)
+
+	testing.expect(t, !advance_victory_sequence(&game, 2.5))
+	testing.expect_value(t, game.victory_delay_timer, 2.5)
+	testing.expect(t, !advance_victory_sequence(&game, 0.5))
+	testing.expect(t, !game.victory_delay_active)
+	testing.expect(t, game.victory_fade_active)
+	testing.expect_value(t, game.victory_fade_timer, 0)
+	testing.expect(t, !advance_victory_sequence(&game, 0.5))
+	testing.expect_value(t, game.state, Game_State.PLAYING)
+	testing.expect(t, advance_victory_sequence(&game, 0.5))
+	testing.expect_value(t, game.state, Game_State.VICTORY)
+	testing.expect(t, !game.victory_fade_active)
+}
+
+@(test)
 test_sorcerer_orb_stops_homing_after_one_second :: proc(t: ^testing.T) {
 	orb := Sorcerer_Orb{
 		position = {},

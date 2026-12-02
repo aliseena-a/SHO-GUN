@@ -73,6 +73,7 @@ ldtk_float_pair_field :: proc(value: json.Value, key: string) -> (f32, f32, bool
 	return x, y, x_ok && y_ok
 }
 
+// Convert LDtk background placement metadata into a source crop and destination rectangle.
 ldtk_background_transform :: proc(level: json.Value) -> (Level_Background, bool) {
 	bg_position, found := ldtk_get(level, "__bgPos")
 	if !found {
@@ -152,6 +153,7 @@ ldtk_pair_field :: proc(value: json.Value, key: string) -> (int, int, bool) {
 	return x, y, x_ok && y_ok
 }
 
+// Convert an entity's position, pivot, and dimensions into world-space bounds.
 ldtk_entity_bounds :: proc(
 	entity: json.Value,
 	x, y, offset_x, offset_y: int,
@@ -170,11 +172,13 @@ ldtk_entity_bounds :: proc(
 	}, true
 }
 
+// Keep parse failures visible instead of loading a partially valid level.
 ldtk_load_error :: proc(message: string) -> bool {
 	fmt.eprintln("LDtk level load failed:", message)
 	return false
 }
 
+// Find a named entity field such as a portal destination or spawn identifier.
 ldtk_entity_int_field :: proc(entity: json.Value, field_name: string) -> (int, bool) {
 	fields_value, fields_found := ldtk_get(entity, "fieldInstances")
 	if !fields_found {
@@ -197,6 +201,7 @@ ldtk_entity_int_field :: proc(entity: json.Value, field_name: string) -> (int, b
 	return 0, false
 }
 
+// Locate the requested spawn and apply entity-specific feet positioning.
 ldtk_find_spawn :: proc(
 	level: json.Value,
 	entity_name: string,
@@ -284,6 +289,7 @@ ldtk_load_tile_layer :: proc(
 }
 
 // Read the numeric IntGrid value by its LDtk identifier rather than assuming an ID.
+// Resolve an IntGrid label to its numeric value instead of hard-coding editor IDs.
 ldtk_intgrid_value :: proc(root: json.Value, layer_name, value_name: string) -> (int, bool) {
 	defs, defs_found := ldtk_get(root, "defs")
 	if !defs_found {
@@ -675,6 +681,7 @@ try_collect_key :: proc(game: ^Game) -> bool {
 	return true
 }
 
+// Restore ammo only when the player overlaps a pickup and has room for it.
 try_collect_ammo :: proc(game: ^Game) -> bool {
 	if game.shotgun_ammo >= game.balance.shotgun_max_ammo {
 		return false
@@ -771,6 +778,7 @@ complete_starting_teleport :: proc(game: ^Game, path: string) -> bool {
 	return true
 }
 
+// Advance the fade phases and load the Starting Zone at the black midpoint.
 advance_starting_teleport :: proc(game: ^Game, path: string, delta_time: f32) {
 	game.starting_teleport_timer += delta_time
 	switch game.starting_teleport_phase {
@@ -809,6 +817,7 @@ complete_boss_entrance_transition :: proc(game: ^Game, path: string) -> bool {
 	return true
 }
 
+// Fade out, hold on black while loading the boss arena, then fade back in.
 advance_boss_entrance_transition :: proc(game: ^Game, path: string, delta_time: f32) {
 	game.boss_transition_timer += delta_time
 	switch game.boss_transition_phase {

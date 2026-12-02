@@ -4,6 +4,7 @@ import fmt "core:fmt"
 import "core:encoding/json"
 import os "core:os"
 
+// Look up a setting only when the JSON value is an object.
 balance_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	object, ok := value.(json.Object)
 	if !ok {
@@ -13,6 +14,7 @@ balance_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	return field, found
 }
 
+// Accept either JSON number type for settings stored as floats.
 balance_float :: proc(value: json.Value) -> (f32, bool) {
 	#partial switch number in value {
 	case json.Integer:
@@ -23,6 +25,7 @@ balance_float :: proc(value: json.Value) -> (f32, bool) {
 	return 0, false
 }
 
+// Read a required float setting and report a useful error when it is absent or invalid.
 balance_read_float :: proc(root: json.Value, key: string, destination: ^f32) -> bool {
 	value, found := balance_get(root, key)
 	if !found {
@@ -38,6 +41,7 @@ balance_read_float :: proc(root: json.Value, key: string, destination: ^f32) -> 
 	return true
 }
 
+// Read integer settings strictly so fractional values are not silently truncated.
 balance_read_int :: proc(root: json.Value, key: string, destination: ^int) -> bool {
 	value, found := balance_get(root, key)
 	if !found {
@@ -53,7 +57,8 @@ balance_read_int :: proc(root: json.Value, key: string, destination: ^int) -> bo
 	return false
 }
 
-validate_balance_settings :: proc(settings: Balance_Settings) -> bool { // making sure all balance settings are within valid ranges to avoid gameplay issues
+// Reject values that could break movement, damage, or animation calculations.
+validate_balance_settings :: proc(settings: Balance_Settings) -> bool {
 	if settings.player_health <= 0 || settings.player_speed <= 0 ||
 	   settings.knight_health <= 0 || settings.knight_speed <= 0 ||
 	   settings.knight_alternate_speed <= 0 || settings.knight_aggro_range <= 0 ||

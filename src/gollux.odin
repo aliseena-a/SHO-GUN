@@ -23,6 +23,7 @@ GOLLUX_HURT_DURATION :: 0.3
 GOLLUX_DEATH_DURATION :: 0.8
 GOLLUX_CHASE_HYSTERESIS :: 8.0
 
+// Choose the proper strip cell width and offset for each Gollux animation.
 gollux_animation_source :: proc(state: Enemy_State, frame: int) -> rl.Rectangle {
 	frame_count := GOLLUX_IDLE_FRAME_COUNT
 	cell_width := GOLLUX_IDLE_FRAME_WIDTH
@@ -51,6 +52,7 @@ gollux_animation_source :: proc(state: Enemy_State, frame: int) -> rl.Rectangle 
 	}
 }
 
+// Check range, vertical overlap, and facing when a direction is supplied.
 gollux_player_in_melee_range :: proc(
 	enemy: Enemy,
 	player: Player,

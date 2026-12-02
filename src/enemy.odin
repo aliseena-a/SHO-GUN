@@ -7,10 +7,12 @@ ENEMY_HIT_FLASH_DURATION :: 0.12
 ENEMY_KNOCKBACK_SPEED :: 45.0
 ENEMY_KNOCKBACK_DAMPING :: 8.0
 
+// Make surviving enemies slow down as their health gets low.
 update_enemy_speed :: proc(enemy: ^Enemy) {
 	enemy.speed = enemy.base_speed * enemy.health / enemy.max_health
 }
 
+// Return the collision size for the enemy's specific type.
 enemy_size :: proc(enemy: Enemy) -> rl.Vector2 {
 	if enemy.is_gollux {
 		return rl.Vector2{GOLLUX_WIDTH, GOLLUX_HEIGHT}
@@ -21,6 +23,7 @@ enemy_size :: proc(enemy: Enemy) -> rl.Vector2 {
 	return rl.Vector2{ENEMY_WIDTH, ENEMY_HEIGHT}
 }
 
+// Shared hit handling keeps flashes and damage states consistent across enemies.
 damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 	if enemy.state == .DEAD || damage <= 0 {
 		return

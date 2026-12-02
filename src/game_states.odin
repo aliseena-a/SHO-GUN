@@ -4,6 +4,17 @@ import math "core:math"
 import rl "vendor:raylib"
 
 SCREEN_SHAKE_DURATION :: 0.16
+DEATH_FADE_DURATION :: 2.5
+VICTORY_DELAY_DURATION :: 3.0
+VICTORY_FADE_DURATION :: 1.0
+
+// Use the configured health in normal mode and one point in hard mode.
+player_max_health :: proc(game: Game) -> int {
+	if game.difficulty == .HARD {
+		return 1
+	}
+	return game.balance.player_health
+}
 
 // Start or strengthen the camera shake caused by a hit or shot.
 trigger_screen_shake :: proc(game: ^Game, strength: f32) {
@@ -11,10 +22,109 @@ trigger_screen_shake :: proc(game: ^Game, strength: f32) {
 	game.shake_strength = max(game.shake_strength, strength)
 }
 
+begin_player_death_fade :: proc(game: ^Game) {
+	if !game.death_fade_active {
+		game.death_fade_active = true
+		game.death_fade_timer = 0
+	}
+}
+
+// Finish the black fade before switching to the game-over screen.
+advance_player_death_fade :: proc(game: ^Game, delta_time: f32) -> bool {
+	game.death_fade_timer = min(DEATH_FADE_DURATION, game.death_fade_timer + delta_time)
+	if game.death_fade_timer < DEATH_FADE_DURATION {
+		return false
+	}
+	game.death_fade_active = false
+	game.state = .GAME_OVER
+	return true
+}
+
+// Start the post-boss delay once, while the boss death animation can play.
+begin_victory_sequence :: proc(game: ^Game) {
+	if !game.victory_delay_active && !game.victory_fade_active {
+		game.victory_delay_active = true
+		game.victory_delay_timer = 0
+	}
+}
+
+// Wait for the boss animation, fade to black, then show the victory screen.
+advance_victory_sequence :: proc(game: ^Game, delta_time: f32) -> bool {
+	if game.victory_delay_active {
+		game.victory_delay_timer = min(
+			VICTORY_DELAY_DURATION,
+			game.victory_delay_timer + delta_time,
+		)
+		if game.victory_delay_timer < VICTORY_DELAY_DURATION {
+			return false
+		}
+		game.victory_delay_active = false
+		game.victory_fade_active = true
+		game.victory_fade_timer = 0
+		return false
+	}
+	if !game.victory_fade_active {
+		return false
+	}
+	game.victory_fade_timer = min(
+		VICTORY_FADE_DURATION,
+		game.victory_fade_timer + delta_time,
+	)
+	if game.victory_fade_timer < VICTORY_FADE_DURATION {
+		return false
+	}
+	game.victory_fade_active = false
+	game.state = .VICTORY
+	return true
+}
+
+// Clear transition state whenever a screen returns to the title menu.
+return_to_title_menu :: proc(game: ^Game) {
+	game.state = .TITLE
+	game.menu_selection = 0
+	game.settings_menu_selection = 0
+	game.death_fade_active = false
+	game.death_fade_timer = 0
+	game.victory_delay_active = false
+	game.victory_delay_timer = 0
+	game.victory_fade_active = false
+	game.victory_fade_timer = 0
+}
+
+// Reload the opening level and reset run-only progress for a fresh attempt.
+restart_game_from_start :: proc(game: ^Game, path: string) -> bool {
+	game.has_key = false
+	game.key_animation_time = 0
+	game.death_fade_active = false
+	game.death_fade_timer = 0
+	game.victory_delay_active = false
+	game.victory_delay_timer = 0
+	game.victory_fade_active = false
+	game.victory_fade_timer = 0
+	game.shotgun_ammo = game.balance.shotgun_starting_ammo
+	game.boss_transition_phase = .NONE
+	game.boss_transition_timer = 0
+	game.starting_teleport_phase = .NONE
+	game.starting_teleport_timer = 0
+	if !load_ldtk_level(game, path, STARTING_LEVEL_INDEX, -1) {
+		return false
+	}
+	reset_level(game)
+	game.state = .PLAYING
+	game.game_entry_fade_timer = GAME_ENTRY_FADE_DURATION
+	return true
+}
+
 // Restore the player, enemies, and projectiles to their starting level state.
 reset_level :: proc(game: ^Game) {
 	game.player.position = game.player_spawn
-	game.player.health = game.balance.player_health
+	game.player.health = player_max_health(game^)
+	game.death_fade_active = false
+	game.death_fade_timer = 0
+	game.victory_delay_active = false
+	game.victory_delay_timer = 0
+	game.victory_fade_active = false
+	game.victory_fade_timer = 0
 	game.hit_stop_timer = 0
 	game.player.velocity = {}
 	game.player.grounded = false
@@ -107,6 +217,29 @@ reset_level :: proc(game: ^Game) {
 
 // Handle menu/game state input and call the focused gameplay update systems.
 update_game :: proc(game: ^Game, delta_time: f32) {
+	if game.state == .PLAYING && game.player.health <= 0 && !game.death_fade_active {
+		begin_player_death_fade(game)
+		game.victory_delay_active = false
+		game.victory_delay_timer = 0
+		game.victory_fade_active = false
+		game.victory_fade_timer = 0
+		rl.PlaySound(game.death_sound)
+	}
+	if game.death_fade_active {
+		advance_player_death_fade(game, delta_time)
+		return
+	}
+	if game.state == .PLAYING && game.boss.active && game.boss.health <= 0 {
+		begin_victory_sequence(game)
+	}
+	if game.state == .PLAYING && (game.victory_delay_active || game.victory_fade_active) {
+		if advance_victory_sequence(game, delta_time) {
+			rl.PlaySound(game.victory_sound)
+		}
+		if game.victory_fade_active || game.state == .VICTORY {
+			return
+		}
+	}
 	if game.state == .PLAYING && game.hit_stop_timer > 0 {
 		game.hit_stop_timer = max(0, game.hit_stop_timer - delta_time)
 		return
@@ -151,22 +284,59 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 	switch game.state {
 	case .TITLE:
 		if rl.IsKeyPressed(.UP) || rl.IsKeyPressed(.W) {
-			game.menu_selection = (game.menu_selection + 1) % 2
-		}
-		if rl.IsKeyPressed(.DOWN) || rl.IsKeyPressed(.S) {
-			game.menu_selection = (game.menu_selection + 1) % 2
+			game.menu_selection = (game.menu_selection + 2) % 3
+		} else if rl.IsKeyPressed(.DOWN) || rl.IsKeyPressed(.S) {
+			game.menu_selection = (game.menu_selection + 1) % 3
 		}
 		if rl.IsKeyPressed(.ENTER) {
 			if game.menu_selection == 0 {
-				game.state = .PLAYING
-				game.game_entry_fade_timer = GAME_ENTRY_FADE_DURATION
-			} else {
+				restart_game_from_start(game, LEVEL_PROJECT_PATH)
+			} else if game.menu_selection == 1 {
 				game.state = .TUTORIAL
+			} else {
+				game.state = .SETTINGS
+				game.settings_menu_selection = 0
 			}
 		}
 	case .TUTORIAL:
 		if rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.BACKSPACE) || rl.IsKeyPressed(.ESCAPE) {
-			game.state = .TITLE
+			return_to_title_menu(game)
+		}
+	case .SETTINGS:
+		if rl.IsKeyPressed(.E) || rl.IsKeyPressed(.ESCAPE) || rl.IsKeyPressed(.BACKSPACE) {
+			return_to_title_menu(game)
+			return
+		}
+		if rl.IsKeyPressed(.UP) || rl.IsKeyPressed(.W) {
+			game.settings_menu_selection = (game.settings_menu_selection + 1) % 2
+		} else if rl.IsKeyPressed(.DOWN) || rl.IsKeyPressed(.S) {
+			game.settings_menu_selection = (game.settings_menu_selection + 1) % 2
+		}
+		if game.settings_menu_selection == 0 &&
+		   (rl.IsKeyPressed(.LEFT) || rl.IsKeyPressed(.RIGHT) || rl.IsKeyPressed(.ENTER)) {
+			if game.difficulty == .NORMAL {
+				game.difficulty = .HARD
+			} else {
+				game.difficulty = .NORMAL
+			}
+		} else if game.settings_menu_selection == 1 {
+			if rl.IsKeyPressed(.LEFT) {
+				set_music_volume(game, game.music_volume - MUSIC_VOLUME_STEP)
+			} else if rl.IsKeyPressed(.RIGHT) {
+				set_music_volume(game, game.music_volume + MUSIC_VOLUME_STEP)
+			}
+		}
+	case .GAME_OVER:
+		if rl.IsKeyPressed(.E) {
+			return_to_title_menu(game)
+		} else if rl.IsKeyPressed(.SPACE) {
+			restart_game_from_start(game, LEVEL_PROJECT_PATH)
+		}
+	case .VICTORY:
+		if rl.IsKeyPressed(.E) {
+			return_to_title_menu(game)
+		} else if rl.IsKeyPressed(.SPACE) {
+			restart_game_from_start(game, LEVEL_PROJECT_PATH)
 		}
 	case .PLAYING:
 		if game.boss_transition_phase != .NONE {
@@ -321,6 +491,10 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		update_sorcerer_orbs(game, delta_time)
 
 	case .PAUSED:
+		if rl.IsKeyPressed(.E) {
+			return_to_title_menu(game)
+			return
+		}
 		if rl.IsKeyPressed(.R) {
 			reset_level(game)
 			game.state = .PLAYING

@@ -23,6 +23,7 @@ ENEMY_ATTACK_FPS :: 24.0
 ENEMY_DEATH_FPS :: 18.0
 ENEMY_RENDER_SCALE :: 1.50
 
+// Convert frame counts to durations for state-transition timing.
 enemy_animation_duration :: proc(state: Enemy_State) -> f32 {
 	switch state {
 	case .IDLE:
@@ -71,11 +72,13 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		}
 		to_player := rl.Vector2{player_center.x - enemy_center.x, player_center.y - enemy_center.y}
 		distance := math.sqrt(to_player.x * to_player.x + to_player.y * to_player.y)
+		// Track the player with separate horizontal and vertical detection limits.
 		player_detected :=
 			math.abs(to_player.x) <= game.balance.knight_aggro_range &&
 			math.abs(to_player.y) <= game.balance.knight_aggro_vertical_range
 		movement_x := f32(0)
 
+		// Chase enemies can jump up to the player or drop through a platform below them.
 		if enemy.state == .CHASE && player_detected && enemy.grounded {
 			if to_player.y < -game.balance.knight_drop_threshold && enemy.jump_cooldown == 0 {
 				if enemy.jump_reaction_timer < 0 {
@@ -109,6 +112,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			enemy.jump_reaction_timer = -1
 		}
 
+		// Each state decides behavior first; shared movement and collisions run afterward.
 		switch enemy.state {
 		case .IDLE:
 			enemy.state_timer += delta_time

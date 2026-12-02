@@ -48,13 +48,29 @@ test_boss_attack_hitboxes_use_feet_pivot_and_flip :: proc(t: ^testing.T) {
 test_boss_takes_one_damage_and_enters_hurt_or_death :: proc(t: ^testing.T) {
 	boss := Boss{active = true, health = FIRE_DEMON_HEALTH}
 	damage_boss(&boss, FIRE_DEMON_SWORD_DAMAGE, 1)
-	testing.expect_value(t, boss.health, 29)
+	testing.expect_value(t, boss.health, FIRE_DEMON_HEALTH - FIRE_DEMON_SWORD_DAMAGE)
 	testing.expect_value(t, boss.animation, Boss_Animation.HURT)
 	testing.expect_value(t, boss.knockback_velocity, FIRE_DEMON_KNOCKBACK_SPEED)
 
-	damage_boss(&boss, 29, 0)
+	damage_boss(&boss, FIRE_DEMON_HEALTH - FIRE_DEMON_SWORD_DAMAGE, 0)
 	testing.expect_value(t, boss.health, 0)
 	testing.expect_value(t, boss.animation, Boss_Animation.DEATH)
+}
+
+@(test)
+test_boss_health_ui_only_shows_for_living_level_five_boss :: proc(t: ^testing.T) {
+	game := Game{
+		state = .PLAYING,
+		level_index = BOSS_DESTINATION_LEVEL,
+		boss = Boss{active = true, health = FIRE_DEMON_HEALTH},
+	}
+	testing.expect(t, boss_health_ui_visible(game))
+
+	game.boss.health = 0
+	testing.expect(t, !boss_health_ui_visible(game))
+	game.boss.health = FIRE_DEMON_HEALTH
+	game.level_index = 0
+	testing.expect(t, !boss_health_ui_visible(game))
 }
 
 @(test)
@@ -112,7 +128,11 @@ test_both_weapons_damage_the_boss_once_per_hit :: proc(t: ^testing.T) {
 	append(&projectile_game.projectiles, Projectile{position = rl.Vector2{100, 80}, radius = 2})
 
 	update_projectiles(&projectile_game, 0)
-	testing.expect_value(t, projectile_game.boss.health, 29)
+	testing.expect_value(
+		t,
+		projectile_game.boss.health,
+		FIRE_DEMON_HEALTH - FIRE_DEMON_SHOTGUN_DAMAGE,
+	)
 	testing.expect_value(t, len(projectile_game.projectiles), 0)
 
 	sword_game := Game{
@@ -122,7 +142,7 @@ test_both_weapons_damage_the_boss_once_per_hit :: proc(t: ^testing.T) {
 		boss = Boss{position = rl.Vector2{100, 100}, health = FIRE_DEMON_HEALTH, active = true},
 	}
 	damage_enemies_with_sword(&sword_game)
-	testing.expect_value(t, sword_game.boss.health, 29)
+	testing.expect_value(t, sword_game.boss.health, FIRE_DEMON_HEALTH - FIRE_DEMON_SWORD_DAMAGE)
 }
 
 @(test)
