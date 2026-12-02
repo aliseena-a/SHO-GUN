@@ -1,0 +1,87 @@
+AW - Fire Demon: Complete Pack - ANIMATION GUIDE (v1.0)
+by artistworld
+
+All animations face RIGHT (flip horizontally for left). Cell height 112 px; the character is ~80 px tall.
+Feet pivot (same in every cell): x=59, y=108 (ground line).
+Wider cells (Attack/Attack2 200 px, Death 160 px) grow only to the RIGHT: put the node at the feet pivot and
+every animation lines up without offsets.
+Frame times vary per frame on purpose (weight and impact). Use the ms list below, not a fixed fps.
+
+------------------------------------------------------------
+IDLE   LOOP
+  file    : Demon_Ember_Idle_128x112_10f.png   (cell 128x112, 10 frames)
+  ms      : 160, 150, 140, 140, 150, 160, 150, 140, 140, 150   (total 1480 ms)
+  note    : body, head, arms and flames move with a delay between them (breathing)
+------------------------------------------------------------
+WALK   LOOP
+  file    : Demon_Ember_Walk_128x112_10f.png   (cell 128x112, 10 frames)
+  ms      : 110, 110, 110, 110, 110, 110, 110, 110, 110, 110   (total 1100 ms)
+  speed   : move the character at 74 px/s (1x scale) so the feet do not slide
+------------------------------------------------------------
+IDLETORUN   one-shot
+  file    : Demon_Ember_IdleToRun_128x112_4f.png   (cell 128x112, 4 frames)
+  ms      : 120, 110, 100, 90   (total 420 ms)
+  then    : play Run from frame 1
+------------------------------------------------------------
+RUN   LOOP
+  file    : Demon_Ember_Run_128x112_8f.png   (cell 128x112, 8 frames)
+  ms      : 90, 90, 90, 90, 90, 90, 90, 90   (total 720 ms)
+  speed   : move the character at 193 px/s (1x scale) so the feet do not slide
+------------------------------------------------------------
+RUNTOIDLE   one-shot
+  file    : Demon_Ember_RunToIdle_128x112_5f.png   (cell 128x112, 5 frames)
+  ms      : 80, 90, 110, 130, 150   (total 560 ms)
+  from    : any Run frame. The front foot locks in place: stop moving the node on frame 1
+  frames  : 1-2 brake (dust and embers at the front foot) | 3-4 the torso swings back | 5 settles
+  then    : play Idle from frame 1
+------------------------------------------------------------
+ATTACK   one-shot
+  file    : Demon_Ember_Attack_200x112_16f.png   (cell 200x112, 16 frames)
+  ms      : 90, 100, 100, 120, 160, 70, 50, 100, 70, 70, 90, 80, 90, 110, 130, 160   (total 1590 ms)
+  frames  : 1-6 anticipation (5-6 held: the lava charges) | 7 smear (50 ms) | 8 IMPACT (100 ms) | 9-11 follow-through | 12-16 recovery
+  hitbox  : active on frames [7, 8, 9] (boxes in Data/demon.json); reach 70 px in front of the feet pivot
+  cancel  : frames 12-14 can be interrupted (next attack, move, hurt) -> combo: play Attack2 from frame 1
+  tip     : 40-80 ms hit-stop and 2-3 px screen shake on frame 8 (engine side, not in the sprites)
+------------------------------------------------------------
+ATTACK2   one-shot
+  file    : Demon_Ember_Attack2_200x112_14f.png   (cell 200x112, 14 frames)
+  ms      : 70, 70, 70, 50, 100, 70, 70, 70, 90, 100, 110, 120, 130, 140   (total 1260 ms)
+  combo   : 2nd hit. Start it during the Attack cancel window (Attack frames 12-14)
+  frames  : 1-3 crouch, claw low behind the hip (3 held: the lava charges) | 4 smear (50 ms, rising arc from LOW to HIGH) | 5 IMPACT (100 ms) | 6-8 follow-through | 9-14 recovery
+  hitbox  : active on frames [4, 5, 6] (boxes in Data/demon.json); reach 63 px in front of the feet pivot
+  cancel  : frames 11-13 can be interrupted
+  tip     : 40-80 ms hit-stop on frame 5 (engine side)
+------------------------------------------------------------
+TAUNT   one-shot
+  file    : Demon_Ember_Taunt_128x112_16f.png   (cell 128x112, 16 frames)
+  ms      : 110, 130, 160, 100, 100, 110, 160, 160, 160, 120, 110, 120, 130, 140, 150, 150   (total 2110 ms)
+  frames  : 1-3 gathers | 4-5 rises and ROARS (head back) | 6-9 flames grow to ~2x and the lava pulses (7-9 = held peak) | 10-16 calms down back to Idle
+  use     : boss intro, phase change or after killing the player (no hitbox)
+------------------------------------------------------------
+HURT   one-shot
+  file    : Demon_Ember_Hurt_128x112_7f.png   (cell 128x112, 7 frames)
+  ms      : 40, 80, 80, 90, 100, 110, 120   (total 620 ms)
+  frames  : 1 flash | 2-3 head back + push | 4-6 recover | 7 = Idle frame 1
+  push    : the feet move [-3, -5, -6, -6, -4, -1, 0] px inside the cell (drawn); do not move the node during Hurt, or add your own knockback on top
+------------------------------------------------------------
+DEATH   one-shot
+  file    : Demon_Ember_Death_160x112_26f.png   (cell 160x112, 26 frames)
+  ms      : 80, 100, 100, 110, 80, 70, 80, 110, 90, 120, 100, 90, 90, 100, 90, 100, 110, 120, 140, 90, 90, 100, 110, 120, 110, 900   (total 3400 ms)
+  acts    : 1-4 staggers | 5-11 falls | 12-14 combustion | 15-19 cools to charcoal | 20-26 crumbles to ash (last frame 900 ms, hold it)
+  hurtbox : disable at frame 1
+------------------------------------------------------------
+
+VERSIONS
+  With_FX : the default (smear, impact star and ground fire in Attack/Attack2, dust in RunToIdle)
+  No_FX   : body only. On the smear/impact frames you get the body pose under the effect
+            Note: in With_FX the trail carries the swing. Without it, Attack frames 8-10 and
+            Attack2 frames 5-6 are the same extended pose (an impact hold). If you use No_FX for
+            attacks, add your own trail/particles there, or keep FX_Only on top of it.
+            RunToIdle No_FX only loses the brake dust.
+  FX_Only : just the effects, same cell and pivot: draw it ABOVE No_FX (No_FX + FX_Only = With_FX),
+            e.g. to add your own glow, tint or particles to the effect layer
+  Shadow  : solid dark ellipse under the feet, same cell and pivot; draw it BELOW the character
+            and set its opacity in your engine (e.g. modulate alpha 0.35)
+
+
+Hurtbox / hitbox per frame: Data/demon.json ([x, y, w, h] inside the cell).

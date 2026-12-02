@@ -73,6 +73,48 @@ Gollux_Animations :: struct {
 	hit: rl.Texture2D,
 }
 
+Boss_Animation :: enum {
+	IDLE,
+	WALK,
+	IDLE_TO_RUN,
+	RUN,
+	RUN_TO_IDLE,
+	ATTACK,
+	ATTACK2,
+	TAUNT,
+	HURT,
+	DEATH,
+}
+
+Boss_Animations :: struct {
+	idle: rl.Texture2D,
+	walk: rl.Texture2D,
+	idle_to_run: rl.Texture2D,
+	run: rl.Texture2D,
+	run_to_idle: rl.Texture2D,
+	attack: rl.Texture2D,
+	attack2: rl.Texture2D,
+	taunt: rl.Texture2D,
+	hurt: rl.Texture2D,
+	death: rl.Texture2D,
+}
+
+Boss :: struct {
+	position: rl.Vector2,
+	velocity_y: f32,
+	knockback_velocity: f32,
+	health: f32,
+	active: bool,
+	grounded: bool,
+	facing_left: bool,
+	animation: Boss_Animation,
+	animation_elapsed: f32,
+	attack_cooldown: f32,
+	attack_hit_applied: bool,
+	attack_cancel_checked: bool,
+	hit_flash_timer: f32,
+}
+
 // Shared projectile, impact, and platform data.
 Shotgun :: struct {
 	texture:       rl.Texture2D,
@@ -249,6 +291,7 @@ Game :: struct {
 	assets_loaded: bool,
 	debug_mode: bool,
 	balance: Balance_Settings,
+	hit_stop_timer: f32,
 	shake_timer: f32,
 	shake_strength: f32,
 	camera_shake_offset: rl.Vector2,
@@ -261,6 +304,8 @@ Game :: struct {
 	weapon_mode: Weapon_Mode,
 	enemy_animations: Enemy_Animations,
 	gollux_animations: Gollux_Animations,
+	boss_animations: Boss_Animations,
+	boss: Boss,
 	sorcerer_texture: rl.Texture2D,
 	sorcerer_orb_texture: rl.Texture2D,
 	light_slash_texture: rl.Texture2D,
@@ -298,9 +343,13 @@ Game :: struct {
 	starting_teleport_available: bool,
 	starting_teleport_phase: Starting_Teleport_Phase,
 	starting_teleport_timer: f32,
+	starting_zone_position: rl.Vector2,
+	starting_zone_found: bool,
 	game_entry_fade_timer: f32,
 	boss_location: rl.Vector2,
 	boss_location_found: bool,
+	boss_spawn: rl.Vector2,
+	boss_spawn_found: bool,
 	boss_transition_phase: Boss_Transition_Phase,
 	boss_transition_timer: f32,
 	health_ui_time: f32,

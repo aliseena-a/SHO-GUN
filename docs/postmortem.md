@@ -9,7 +9,7 @@ SHO-GUN is a 2D platformer made with Odin, raylib, and LDtk. Its central idea is
 - The shotgun recoil became a distinctive mechanic because each shot can help reposition the player as well as damage enemies.
 - Combining the shotgun and sword gives combat more variety. Sorcerer homing orbs and enemy behaviors add further challenge.
 - LDtk made it practical to build and revise level layouts, portals, player starts, platforms, walls, and spikes.
-- Iterative playtesting and feedback helped identify concrete improvements, including larger-level bounds, missing spike art, and a clearer health display.
+- Iterative playtesting and feedback helped identify concrete improvements, including level issues, missing spike art, and proper UI displays.
 - Focused Odin tests helped verify gameplay behavior and catch regressions while features were being added.
 
 ## Development highlights
@@ -25,15 +25,14 @@ SHO-GUN is a 2D platformer made with Odin, raylib, and LDtk. Its central idea is
 
 ## Challenges and changes in direction
 
-- Portal transitions initially failed when the destination did not contain a `PlayerStart` with a `spawn_destination` matching the level the player came from. Level 0 also needed two starts because it is reached from two different routes.
 - The larger LDtk levels exposed assumptions that the game world was always 960x540. Player movement and shotgun pellets used window bounds, so behavior broke outside that area. The relevant limits were changed to use the active level size.
 - Level collision and visual art are separate LDtk data. Spike IntGrid cells could damage the player while the visual spike tiles remained invisible until their own layer and tileset were loaded.
-- Level 1 and Level 2 were checked when sprites seemed missing. At that time, neither level had Enemy1 or Enemy2 entities, so enemy sprites could not appear there until enemies were placed. The tile artwork and gameplay bounds were separate issues.
-- Ramp support was added and later removed at the user's request. The training dummy was also removed to keep it out of the game.
+- Sprites seemed missing. At that time, neither level had Enemy1 or Enemy2 entities, so enemy sprites could not appear there until enemies were placed. The tile artwork and gameplay bounds were separate issues.
+- Ramp support, I just couldn't figure out how to 
 
 ## Results
 
-The project now has a playable combat loop, two weapon styles, Knight and Sorcerer behaviors, a three-level portal flow, LDtk collision and artwork loading, spike hazards, and one-way platforms. The player starts with three health points, displayed with the provided sprites. The F3 debug view shows runtime information and collision outlines.
+The project now has a playable combat loop, two weapon styles, Knight and Sorcerer behaviors, a multi-level portal flow, LDtk collision and artwork loading, spike hazards, and one-way platforms. The player starts with three health points, displayed with the provided sprites. The F3 debug view shows runtime information and collision outlines.
 
 ## Lessons learned
 
@@ -42,7 +41,7 @@ The project now has a playable combat loop, two weapon styles, Knight and Sorcer
 - Use LDtk identifiers and destination fields deliberately; levels with multiple entrances need explicit spawn routing.
 - Keep shared effects such as player damage in one place so health, invulnerability cooldown, and UI feedback stay synchronized.
 - Confirm whether missing sprites are caused by rendering, bounds, or simply absent level entities before changing assets or code.
-- Revisit prototypes when they no longer fit the desired game. Removing ramps and the training dummy was preferable to maintaining features the user no longer wanted.
+- Revisit prototypes when they no longer fit the desired game.
 
 ## Planned improvements
 
@@ -56,4 +55,4 @@ The project now has a playable combat loop, two weapon styles, Knight and Sorcer
 
 - Keep the shotgun recoil mechanic because it supports both combat and movement.
 - Keep the sword-and-shotgun combination and Sorcerer homing orbs because they make combat more varied.
-- Keep the LDtk workflow and portal progression, with explicit tests for level dimensions and spawn destinations.
+- Keep the LDtk workflow.

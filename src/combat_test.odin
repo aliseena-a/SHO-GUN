@@ -205,6 +205,32 @@ test_player_damage_starts_health_ui_shake :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_debug_mode_prevents_damage_until_disabled :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{10, 10}, health = 3},
+		debug_mode = true,
+		spikes = make([dynamic]Spike_Hazard),
+	}
+	defer delete(game.spikes)
+	append(&game.spikes, Spike_Hazard{
+		position = rl.Vector2{10, 10},
+		size = rl.Vector2{16, 16},
+	})
+
+	damage_player(&game, 1, rl.Vector2{60, 20})
+	testing.expect_value(t, game.player.health, 3)
+	testing.expect_value(t, game.player.velocity, rl.Vector2{})
+	testing.expect_value(t, game.player.hit_flash_timer, 0)
+	damage_player_on_spikes(&game)
+	testing.expect_value(t, game.player.health, 3)
+	testing.expect_value(t, game.player.damage_cooldown, 0)
+
+	game.debug_mode = false
+	damage_player(&game, 1, rl.Vector2{60, 20})
+	testing.expect_value(t, game.player.health, 2)
+}
+
+@(test)
 test_player_health_icon_uses_health_state_frame :: proc(t: ^testing.T) {
 	testing.expect_value(t, player_health_icon_frame(3), 0)
 	testing.expect_value(t, player_health_icon_frame(2), 1)

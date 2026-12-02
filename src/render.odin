@@ -29,7 +29,7 @@ clamp_camera_axis :: proc(target, world_size, half_view, shake_offset, zoom: f32
 
 // Keep the player centered while adding the current screen shake.
 game_camera :: proc(game: Game) -> rl.Camera2D {
-	zoom := 1.5 * screen_scale()
+	zoom := 1.75 * screen_scale()
 	half_view_width := f32(rl.GetRenderWidth()) / (2 * zoom)
 	half_view_height := f32(rl.GetRenderHeight()) / (2 * zoom)
 	target := rl.Vector2{
@@ -313,6 +313,75 @@ draw_enemy :: proc(game: Game, enemy: Enemy) {
 	)
 }
 
+draw_boss :: proc(game: Game) {
+	boss := game.boss
+	if !boss.active {
+		return
+	}
+
+	texture := game.boss_animations.idle
+	cell_width := 128
+	switch boss.animation {
+	case .IDLE:
+		texture = game.boss_animations.idle
+	case .WALK:
+		texture = game.boss_animations.walk
+	case .IDLE_TO_RUN:
+		texture = game.boss_animations.idle_to_run
+	case .RUN:
+		texture = game.boss_animations.run
+	case .RUN_TO_IDLE:
+		texture = game.boss_animations.run_to_idle
+	case .ATTACK:
+		texture = game.boss_animations.attack
+		cell_width = 200
+	case .ATTACK2:
+		texture = game.boss_animations.attack2
+		cell_width = 200
+	case .TAUNT:
+		texture = game.boss_animations.taunt
+	case .HURT:
+		texture = game.boss_animations.hurt
+	case .DEATH:
+		texture = game.boss_animations.death
+		cell_width = 160
+	}
+	if texture.id == 0 {
+		color := rl.ORANGE
+		if boss.health <= 0 {
+			color = rl.DARKGRAY
+		}
+		rl.DrawRectangleRec(boss_hurtbox(boss), color)
+		return
+	}
+
+	frame := boss_animation_frame(boss.animation, boss.animation_elapsed)
+	source_width := f32(cell_width)
+	destination_width := f32(cell_width) * FIRE_DEMON_SCALE
+	destination_x := boss.position.x - FIRE_DEMON_FEET_X
+	if boss.facing_left {
+		source_width = -source_width
+		destination_x = boss.position.x - (destination_width - FIRE_DEMON_FEET_X)
+	}
+	tint := rl.WHITE
+	if boss.hit_flash_timer > 0 {
+		tint = rl.Color{255, 205, 160, 255}
+	}
+	rl.DrawTexturePro(
+		texture,
+		rl.Rectangle{f32(frame * cell_width), 0, source_width, 112},
+		rl.Rectangle{
+			destination_x,
+			boss.position.y - FIRE_DEMON_FEET_Y,
+			destination_width,
+			112 * FIRE_DEMON_SCALE,
+		},
+		rl.Vector2{},
+		0,
+		tint,
+	)
+}
+
 draw_level_tiles :: proc(texture: rl.Texture2D, tiles: [dynamic]Level_Tile) {
 	if texture.id == 0 {
 		return
@@ -337,15 +406,28 @@ draw_level_tiles :: proc(texture: rl.Texture2D, tiles: [dynamic]Level_Tile) {
 	}
 }
 
+draw_debug_bounds :: proc(bounds: rl.Rectangle, label: cstring, tint: rl.Color) {
+	rl.DrawRectangleLinesEx(bounds, 1, tint)
+	rl.DrawText(label, i32(bounds.x), i32(bounds.y) - 12, 10, tint)
+}
+
+draw_debug_marker :: proc(label: cstring, position: rl.Vector2, tint: rl.Color) {
+	draw_debug_bounds(
+		rl.Rectangle{position.x - 8, position.y - 8, 16, 16},
+		label,
+		tint,
+	)
+}
+
 draw_debug_colliders :: proc(game: Game) {
-	rl.DrawRectangleLinesEx(
+	draw_debug_bounds(
 		rl.Rectangle{
 			game.player.position.x,
 			game.player.position.y,
 			f32(PLAYER_WIDTH),
 			f32(PLAYER_HEIGHT),
 		},
-		1,
+		"Player",
 		rl.GREEN,
 	)
 	for wall in game.walls {
@@ -370,19 +452,110 @@ draw_debug_colliders :: proc(game: Game) {
 		)
 	}
 	for portal in game.portals {
-		rl.DrawRectangleLinesEx(
+		draw_debug_bounds(
 			rl.Rectangle{portal.position.x, portal.position.y, portal.size.x, portal.size.y},
-			1,
+			"Portal",
 			rl.SKYBLUE,
 		)
 	}
 	for enemy in game.enemies {
 		size := enemy_size(enemy)
-		rl.DrawRectangleLinesEx(
+		draw_debug_bounds(
 			rl.Rectangle{enemy.position.x, enemy.position.y, size.x, size.y},
-			1,
+			"Enemy",
 			rl.PURPLE,
 		)
+	}
+	for pickup in game.ammo_pickups {
+		draw_debug_bounds(
+			rl.Rectangle{pickup.position.x, pickup.position.y, pickup.size.x, pickup.size.y},
+			"Ammo",
+			rl.ORANGE,
+		)
+	}
+	if game.key_available {
+		draw_debug_bounds(
+			rl.Rectangle{game.key_position.x, game.key_position.y, game.key_size.x, game.key_size.y},
+			"Key",
+			rl.GOLD,
+		)
+	} else if game.has_key {
+		key_position := rl.Vector2{
+			game.player.position.x + f32(PLAYER_WIDTH) / 2 - 16,
+			game.player.position.y - 30,
+		}
+		draw_debug_bounds(
+			rl.Rectangle{key_position.x, key_position.y, 32, 32},
+			"Key",
+			rl.GOLD,
+		)
+	}
+	if game.boss_entrance_available {
+		draw_debug_bounds(
+			rl.Rectangle{
+				game.boss_entrance_position.x,
+				game.boss_entrance_position.y,
+				game.boss_entrance_size.x,
+				game.boss_entrance_size.y,
+			},
+			"Boss Entrance",
+			rl.MAROON,
+		)
+	}
+	if game.starting_teleport_available {
+		draw_debug_bounds(
+			rl.Rectangle{
+				game.starting_teleport_position.x,
+				game.starting_teleport_position.y,
+				game.starting_teleport_size.x,
+				game.starting_teleport_size.y,
+			},
+			"Starting Teleport",
+			rl.SKYBLUE,
+		)
+	}
+	if game.starting_zone_found {
+		draw_debug_marker("Starting Zone", game.starting_zone_position, rl.LIME)
+	}
+	if game.boss_location_found {
+		draw_debug_marker("Boss Location", game.boss_location, rl.RED)
+	}
+	draw_debug_bounds(
+		rl.Rectangle{
+			game.player_spawn.x,
+			game.player_spawn.y,
+			f32(PLAYER_WIDTH),
+			f32(PLAYER_HEIGHT),
+		},
+		"Player Spawn",
+		rl.GREEN,
+	)
+	for spawn in game.enemy_spawn_points {
+		draw_debug_marker("Enemy Spawn", spawn, rl.PURPLE)
+	}
+	for spawn in game.sorcerer_spawn_points {
+		draw_debug_marker("Sorcerer Spawn", spawn, rl.PINK)
+	}
+	for spawn in game.gollux_spawn_points {
+		draw_debug_marker("Gollux Spawn", spawn, rl.PURPLE)
+	}
+	if game.boss_spawn_found {
+		draw_debug_marker("Boss Spawn", game.boss_spawn, rl.ORANGE)
+	}
+	if game.boss.active && game.boss.health > 0 {
+		rl.DrawRectangleLinesEx(boss_hurtbox(game.boss), 1, rl.ORANGE)
+		if game.boss.animation == .ATTACK || game.boss.animation == .ATTACK2 {
+			frame := boss_animation_frame(game.boss.animation, game.boss.animation_elapsed)
+			hitbox := boss_hitbox(
+				game.boss.animation,
+				frame,
+				game.boss.facing_left,
+				game.boss.position,
+			)
+			if hitbox.width > 0 {
+				rl.DrawRectangleLinesEx(hitbox, 1, rl.RED)
+			}
+		}
 	}
 	for projectile in game.projectiles {
 		radius := projectile.radius
@@ -418,35 +591,54 @@ draw_debug_overlay :: proc(game: Game) {
 	line_height := max(16, i32(20 * scale))
 	x := max(1, i32(10 * scale))
 	y := max(1, i32(10 * scale))
-	line1 := fmt.ctprintf("DEBUG ON (F3 to toggle) | FPS: {}", rl.GetFPS())
+	line1 := fmt.ctprintf("DEBUG ON (F3 to toggle) | Damage: OFF | FPS: {}", rl.GetFPS())
 	line2 := fmt.ctprintf(
 		"Level: {} | Player: ({:.1f}, {:.1f})",
 		game.level_index,
 		game.player.position.x,
 		game.player.position.y,
 	)
+	key_status := cstring("No")
+	if game.has_key {
+		key_status = "Yes"
+	}
 	line3 := fmt.ctprintf(
-		"Velocity: ({:.1f}, {:.1f}) | Enemies: {} | Pellets: {} | Orbs: {}",
+		"Health: {} | Ammo: {} | Key: {}",
+		game.player.health,
+		game.shotgun_ammo,
+		key_status,
+	)
+	boss_status := cstring("Inactive")
+	if game.boss.active {
+		boss_status = fmt.ctprintf("{:.0f} HP", game.boss.health)
+	}
+	line4 := fmt.ctprintf(
+		"Velocity: ({:.1f}, {:.1f}) | Enemies: {} | Pellets: {} | Orbs: {} | Boss: {}",
 		game.player.velocity.x,
 		game.player.velocity.y,
 		len(game.enemies),
 		len(game.projectiles),
 		len(game.sorcerer_orbs),
+		boss_status,
 	)
 	text_width := max(
 		rl.MeasureText(line1, font_size),
-		max(rl.MeasureText(line2, font_size), rl.MeasureText(line3, font_size)),
+		max(
+			rl.MeasureText(line2, font_size),
+			max(rl.MeasureText(line3, font_size), rl.MeasureText(line4, font_size)),
+		),
 	)
 	rl.DrawRectangle(
 		x - i32(5 * scale),
 		y - i32(5 * scale),
 		text_width + i32(10 * scale),
-		line_height * 3 + i32(10 * scale),
+		line_height * 4 + i32(10 * scale),
 		rl.Color{0, 0, 0, 190},
 	)
 	rl.DrawText(line1, x, y, font_size, rl.LIME)
 	rl.DrawText(line2, x, y + line_height, font_size, rl.RAYWHITE)
 	rl.DrawText(line3, x, y + line_height * 2, font_size, rl.RAYWHITE)
+	rl.DrawText(line4, x, y + line_height * 3, font_size, rl.RAYWHITE)
 }
 
 draw_player_health_ui :: proc(game: Game) {
@@ -745,6 +937,13 @@ render_game :: proc(game: Game) {
 					rl.DrawText(speed_text, speed_text_x, i32(enemy.position.y) - 22, 18, rl.RAYWHITE)
 				}
 			}
+		}
+		draw_boss(game)
+		if game.debug_mode && game.boss.active && game.boss.health > 0 {
+			health_text := fmt.ctprintf("Boss Health = {:.0f}", game.boss.health)
+			health_text_x :=
+				i32(game.boss.position.x) - rl.MeasureText(health_text, 18) / 2
+			rl.DrawText(health_text, health_text_x, i32(game.boss.position.y) - 104, 18, rl.RAYWHITE)
 		}
 		if game.debug_mode {
 			draw_debug_colliders(game)

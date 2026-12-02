@@ -27,6 +27,7 @@ All third-party assets, and tools used in this project that were not created by 
 | Bosses - Gollux | https://admurin.itch.io/bosses-gollux | Admurin | ** |
 | Free Rotating Key - Animated Pixel Art | https://frakassets.itch.io/free-rotating-key | frakassets | ** |
 | 2D Health & Ammo Pickups | https://fightswithbears.itch.io/2d-health-and-ammo-pickups | fightswithbears | Creative Commons Zero v1.0 Universal |
+| AW Fire Demon: Complete Pack | https://artistworld.itch.io/aw-fire-demon-complete-pack | artistworld | ** |
 
 
 ## Audio 

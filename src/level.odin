@@ -415,7 +415,11 @@ load_ldtk_level :: proc(
 	game.key_available = false
 	game.boss_entrance_available = false
 	game.starting_teleport_available = false
+	game.starting_zone_position = {}
+	game.starting_zone_found = false
 	game.boss_location_found = false
+	game.boss_spawn = {}
+	game.boss_spawn_found = false
 	for layer_value in layers {
 		layer_name, name_ok := ldtk_string_field(layer_value, "__identifier")
 		if !name_ok {
@@ -524,6 +528,9 @@ load_ldtk_level :: proc(
 						position.x,
 						position.y - GOLLUX_HEIGHT,
 					})
+				case "Boss":
+					game.boss_spawn = position
+					game.boss_spawn_found = true
 				case "Ammo":
 					bounds, bounds_ok := ldtk_entity_bounds(
 						entity_value,
@@ -586,6 +593,9 @@ load_ldtk_level :: proc(
 						game.boss_location = position
 						game.boss_location_found = true
 					}
+				case "Starting_Zone":
+					game.starting_zone_position = position
+					game.starting_zone_found = true
 				case "Portal":
 					fields_value, fields_found := ldtk_get(entity_value, "fieldInstances")
 					if !fields_found {

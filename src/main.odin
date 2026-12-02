@@ -93,6 +93,46 @@ main :: proc() {
 	defer rl.UnloadTexture(game.gollux_animations.attack)
 	game.gollux_animations.hit = rl.LoadTexture("../assets/art/gollux/gollux_hit.png")
 	defer rl.UnloadTexture(game.gollux_animations.hit)
+	game.boss_animations.idle = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Idle_128x112_10f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.idle)
+	game.boss_animations.walk = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Walk_128x112_10f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.walk)
+	game.boss_animations.idle_to_run = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_IdleToRun_128x112_4f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.idle_to_run)
+	game.boss_animations.run = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Run_128x112_8f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.run)
+	game.boss_animations.run_to_idle = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_RunToIdle_128x112_5f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.run_to_idle)
+	game.boss_animations.attack = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Attack_200x112_16f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.attack)
+	game.boss_animations.attack2 = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Attack2_200x112_14f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.attack2)
+	game.boss_animations.taunt = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Taunt_128x112_16f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.taunt)
+	game.boss_animations.hurt = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Hurt_128x112_7f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.hurt)
+	game.boss_animations.death = rl.LoadTexture(
+		"../assets/art/AW_Fire_Demon_Complete_v1.0/Ember/With_FX/Strips/Demon_Ember_Death_160x112_26f.png",
+	)
+	defer rl.UnloadTexture(game.boss_animations.death)
 	game.sorcerer_texture = rl.LoadTexture("../assets/art/sorcerer_villain/sorcerer_villain_transparent.png")
 	defer rl.UnloadTexture(game.sorcerer_texture)
 	game.sorcerer_orb_texture = rl.LoadTexture("../assets/art/Fire Pixel Bullet 16x16/All_Fire_Bullet_Pixel_16x16_01.png")
@@ -138,6 +178,16 @@ main :: proc() {
 		game.gollux_animations.move.id != 0 &&
 		game.gollux_animations.attack.id != 0 &&
 		game.gollux_animations.hit.id != 0 &&
+		game.boss_animations.idle.id != 0 &&
+		game.boss_animations.walk.id != 0 &&
+		game.boss_animations.idle_to_run.id != 0 &&
+		game.boss_animations.run.id != 0 &&
+		game.boss_animations.run_to_idle.id != 0 &&
+		game.boss_animations.attack.id != 0 &&
+		game.boss_animations.attack2.id != 0 &&
+		game.boss_animations.taunt.id != 0 &&
+		game.boss_animations.hurt.id != 0 &&
+		game.boss_animations.death.id != 0 &&
 		game.sorcerer_texture.id != 0 &&
 		game.sorcerer_orb_texture.id != 0 &&
 		game.level_background_images.background1.id != 0 &&

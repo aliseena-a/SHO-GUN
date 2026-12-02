@@ -123,6 +123,32 @@ damage_enemies_with_sword :: proc(game: ^Game) {
 			}
 		}
 	}
+	if game.boss.active && game.boss.health > 0 {
+		boss_box := boss_hurtbox(game.boss)
+		closest_point := rl.Vector2{
+			clamp(player_center.x, boss_box.x, boss_box.x + boss_box.width),
+			clamp(player_center.y, boss_box.y, boss_box.y + boss_box.height),
+		}
+		to_boss := rl.Vector2{
+			closest_point.x - player_center.x,
+			closest_point.y - player_center.y,
+		}
+		distance := math.sqrt(to_boss.x * to_boss.x + to_boss.y * to_boss.y)
+		if distance == 0 {
+			to_boss = rl.Vector2{
+				boss_box.x + boss_box.width / 2 - player_center.x,
+				boss_box.y + boss_box.height / 2 - player_center.y,
+			}
+			distance = math.sqrt(to_boss.x * to_boss.x + to_boss.y * to_boss.y)
+		}
+		if distance <= range && distance > 0 {
+			dot := (to_boss.x * aim_direction.x + to_boss.y * aim_direction.y) / distance
+			if dot >= SWORD_SLASH_HALF_ANGLE_COS {
+				damage_boss(&game.boss, FIRE_DEMON_SWORD_DAMAGE, aim_direction.x)
+				trigger_screen_shake(game, 3)
+			}
+		}
+	}
 }
 
 // Advance the swing and trigger its visual effect and damage on time.

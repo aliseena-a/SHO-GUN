@@ -36,7 +36,7 @@ player_health_icon_frame :: proc(health: int) -> int {
 }
 
 damage_player :: proc(game: ^Game, damage: int, source_position: rl.Vector2) {
-	if damage <= 0 || game.player.health <= 0 {
+	if game.debug_mode || damage <= 0 || game.player.health <= 0 {
 		return
 	}
 	game.player.health = max(0, game.player.health - damage)
@@ -61,7 +61,7 @@ damage_player :: proc(game: ^Game, damage: int, source_position: rl.Vector2) {
 
 // Damage the player once per invulnerability window while touching spikes.
 damage_player_on_spikes :: proc(game: ^Game) {
-	if game.player.damage_cooldown > 0 {
+	if game.debug_mode || game.player.damage_cooldown > 0 {
 		return
 	}
 	player_rect := rl.Rectangle{
@@ -150,6 +150,28 @@ resolve_player_gollux_horizontal_collisions :: proc(game: ^Game, horizontal_delt
 	}
 }
 
+resolve_player_boss_horizontal_collision :: proc(game: ^Game, horizontal_delta: f32) {
+	if !game.boss.active || game.boss.health <= 0 {
+		return
+	}
+	boss_box := boss_hurtbox(game.boss)
+	overlaps_y :=
+		game.player.position.y + f32(PLAYER_HEIGHT) > boss_box.y &&
+		game.player.position.y < boss_box.y + boss_box.height
+	overlaps_x :=
+		game.player.position.x + f32(PLAYER_WIDTH) > boss_box.x &&
+		game.player.position.x < boss_box.x + boss_box.width
+	if overlaps_x && overlaps_y {
+		if horizontal_delta > 0 {
+			game.player.position.x = boss_box.x - f32(PLAYER_WIDTH)
+			game.player.velocity.x = 0
+		} else if horizontal_delta < 0 {
+			game.player.position.x = boss_box.x + boss_box.width
+			game.player.velocity.x = 0
+		}
+	}
+}
+
 // Apply player input, recoil, gravity, platform landing, and screen limits.
 update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_right: bool) {
 	horizontal_delta := f32(0)
@@ -185,6 +207,7 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 		}
 	}
 	resolve_player_gollux_horizontal_collisions(game, horizontal_delta)
+	resolve_player_boss_horizontal_collision(game, horizontal_delta)
 
 	if rl.IsKeyPressed(.S) || rl.IsKeyPressed(.DOWN) {
 		start_player_drop_through_platform(game)

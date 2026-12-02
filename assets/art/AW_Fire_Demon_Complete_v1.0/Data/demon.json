@@ -1,0 +1,1089 @@
+{
+ "name": "AW - Fire Demon: Complete Pack",
+ "version": "1.0",
+ "author": "artistworld",
+ "coordinates": "pixels inside each cell, origin top-left; boxes are [x, y, w, h]",
+ "feet_pivot": [
+  59,
+  108
+ ],
+ "ground_y": 108,
+ "palettes": [
+  "Ember",
+  "Azure",
+  "Venom",
+  "Obsidian"
+ ],
+ "animations": {
+  "Idle": {
+   "file": "Demon_Ember_Idle_128x112_10f.png",
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 10,
+   "ms": [
+    160,
+    150,
+    140,
+    140,
+    150,
+    160,
+    150,
+    140,
+    140,
+    150
+   ],
+   "fps_equivalent": 6.8,
+   "loop": true,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     27,
+     31,
+     71,
+     78
+    ],
+    [
+     27,
+     30,
+     71,
+     79
+    ],
+    [
+     26,
+     31,
+     72,
+     78
+    ],
+    [
+     26,
+     32,
+     73,
+     77
+    ],
+    [
+     26,
+     32,
+     74,
+     77
+    ],
+    [
+     25,
+     32,
+     75,
+     77
+    ],
+    [
+     25,
+     33,
+     75,
+     76
+    ],
+    [
+     26,
+     31,
+     74,
+     78
+    ],
+    [
+     26,
+     32,
+     73,
+     77
+    ],
+    [
+     26,
+     32,
+     72,
+     77
+    ]
+   ],
+   "files": {
+    "with_fx": "Demon_Ember_Idle_128x112_10f.png",
+    "no_fx": "Demon_Ember_Idle_NoFX_128x112_10f.png",
+    "fx_only": null,
+    "shadow": "Demon_Shadow_Idle_128x112_10f.png"
+   }
+  },
+  "Walk": {
+   "file": "Demon_Ember_Walk_128x112_10f.png",
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 10,
+   "ms": [
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110
+   ],
+   "fps_equivalent": 9.1,
+   "loop": true,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     21,
+     27,
+     77,
+     82
+    ],
+    [
+     21,
+     28,
+     77,
+     81
+    ],
+    [
+     24,
+     28,
+     75,
+     81
+    ],
+    [
+     29,
+     26,
+     71,
+     83
+    ],
+    [
+     18,
+     25,
+     85,
+     84
+    ],
+    [
+     16,
+     27,
+     91,
+     82
+    ],
+    [
+     16,
+     28,
+     91,
+     81
+    ],
+    [
+     24,
+     28,
+     77,
+     81
+    ],
+    [
+     27,
+     26,
+     71,
+     83
+    ],
+    [
+     21,
+     25,
+     78,
+     84
+    ]
+   ],
+   "speed_px_s": 74,
+   "files": {
+    "with_fx": "Demon_Ember_Walk_128x112_10f.png",
+    "no_fx": "Demon_Ember_Walk_NoFX_128x112_10f.png",
+    "fx_only": null,
+    "shadow": "Demon_Shadow_Walk_128x112_10f.png"
+   }
+  },
+  "IdleToRun": {
+   "file": "Demon_Ember_IdleToRun_128x112_4f.png",
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 4,
+   "ms": [
+    120,
+    110,
+    100,
+    90
+   ],
+   "fps_equivalent": 9.5,
+   "loop": false,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     27,
+     34,
+     72,
+     75
+    ],
+    [
+     21,
+     29,
+     81,
+     80
+    ],
+    [
+     24,
+     30,
+     80,
+     79
+    ],
+    [
+     18,
+     24,
+     86,
+     84
+    ]
+   ],
+   "then": "Run",
+   "files": {
+    "with_fx": "Demon_Ember_IdleToRun_128x112_4f.png",
+    "no_fx": "Demon_Ember_IdleToRun_NoFX_128x112_4f.png",
+    "fx_only": null,
+    "shadow": "Demon_Shadow_IdleToRun_128x112_4f.png"
+   }
+  },
+  "Run": {
+   "file": "Demon_Ember_Run_128x112_8f.png",
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 8,
+   "ms": [
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90,
+    90
+   ],
+   "fps_equivalent": 11.1,
+   "loop": true,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     18,
+     29,
+     85,
+     80
+    ],
+    [
+     19,
+     33,
+     84,
+     76
+    ],
+    [
+     16,
+     29,
+     86,
+     80
+    ],
+    [
+     15,
+     25,
+     91,
+     84
+    ],
+    [
+     17,
+     29,
+     87,
+     80
+    ],
+    [
+     18,
+     33,
+     85,
+     76
+    ],
+    [
+     19,
+     29,
+     85,
+     80
+    ],
+    [
+     16,
+     25,
+     86,
+     84
+    ]
+   ],
+   "speed_px_s": 193,
+   "files": {
+    "with_fx": "Demon_Ember_Run_128x112_8f.png",
+    "no_fx": "Demon_Ember_Run_NoFX_128x112_8f.png",
+    "fx_only": null,
+    "shadow": "Demon_Shadow_Run_128x112_8f.png"
+   }
+  },
+  "RunToIdle": {
+   "file": "Demon_Ember_RunToIdle_128x112_5f.png",
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 5,
+   "ms": [
+    80,
+    90,
+    110,
+    130,
+    150
+   ],
+   "fps_equivalent": 8.9,
+   "loop": false,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     7,
+     30,
+     92,
+     79
+    ],
+    [
+     17,
+     31,
+     82,
+     77
+    ],
+    [
+     15,
+     26,
+     75,
+     83
+    ],
+    [
+     23,
+     32,
+     75,
+     77
+    ],
+    [
+     27,
+     31,
+     71,
+     78
+    ]
+   ],
+   "then": "Idle",
+   "files": {
+    "with_fx": "Demon_Ember_RunToIdle_128x112_5f.png",
+    "no_fx": "Demon_Ember_RunToIdle_NoFX_128x112_5f.png",
+    "fx_only": "Demon_Ember_RunToIdle_FXOnly_128x112_5f.png",
+    "shadow": "Demon_Shadow_RunToIdle_128x112_5f.png"
+   }
+  },
+  "Attack": {
+   "file": "Demon_Ember_Attack_200x112_16f.png",
+   "cell": [
+    200,
+    112
+   ],
+   "frames": 16,
+   "ms": [
+    90,
+    100,
+    100,
+    120,
+    160,
+    70,
+    50,
+    100,
+    70,
+    70,
+    90,
+    80,
+    90,
+    110,
+    130,
+    160
+   ],
+   "fps_equivalent": 10.1,
+   "loop": false,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     24,
+     26,
+     84,
+     83
+    ],
+    [
+     15,
+     27,
+     84,
+     82
+    ],
+    [
+     14,
+     26,
+     84,
+     83
+    ],
+    [
+     13,
+     23,
+     82,
+     86
+    ],
+    [
+     13,
+     23,
+     82,
+     86
+    ],
+    [
+     13,
+     24,
+     82,
+     85
+    ],
+    [
+     11,
+     40,
+     113,
+     69
+    ],
+    [
+     17,
+     40,
+     113,
+     69
+    ],
+    [
+     17,
+     40,
+     113,
+     69
+    ],
+    [
+     17,
+     40,
+     117,
+     69
+    ],
+    [
+     17,
+     37,
+     100,
+     72
+    ],
+    [
+     22,
+     30,
+     80,
+     79
+    ],
+    [
+     22,
+     31,
+     80,
+     78
+    ],
+    [
+     26,
+     33,
+     72,
+     76
+    ],
+    [
+     26,
+     32,
+     72,
+     77
+    ],
+    [
+     27,
+     31,
+     71,
+     78
+    ]
+   ],
+   "hit_frames": [
+    7,
+    8,
+    9
+   ],
+   "hitbox": {
+    "7": [
+     84,
+     23,
+     46,
+     78
+    ],
+    "8": [
+     84,
+     23,
+     60,
+     78
+    ],
+    "9": [
+     84,
+     23,
+     54,
+     78
+    ]
+   },
+   "impact_frame": 8,
+   "smear_frame": 7,
+   "cancel_frames": [
+    12,
+    14
+   ],
+   "reach_px": 70,
+   "combo_next": "Attack2",
+   "files": {
+    "with_fx": "Demon_Ember_Attack_200x112_16f.png",
+    "no_fx": "Demon_Ember_Attack_NoFX_200x112_16f.png",
+    "fx_only": "Demon_Ember_Attack_FXOnly_200x112_16f.png",
+    "shadow": "Demon_Shadow_Attack_200x112_16f.png"
+   }
+  },
+  "Attack2": {
+   "file": "Demon_Ember_Attack2_200x112_14f.png",
+   "cell": [
+    200,
+    112
+   ],
+   "frames": 14,
+   "ms": [
+    70,
+    70,
+    70,
+    50,
+    100,
+    70,
+    70,
+    70,
+    90,
+    100,
+    110,
+    120,
+    130,
+    140
+   ],
+   "fps_equivalent": 11.1,
+   "loop": false,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     23,
+     34,
+     81,
+     75
+    ],
+    [
+     20,
+     37,
+     81,
+     72
+    ],
+    [
+     18,
+     38,
+     81,
+     71
+    ],
+    [
+     34,
+     26,
+     90,
+     83
+    ],
+    [
+     38,
+     26,
+     90,
+     83
+    ],
+    [
+     38,
+     26,
+     90,
+     83
+    ],
+    [
+     38,
+     20,
+     81,
+     89
+    ],
+    [
+     41,
+     33,
+     83,
+     76
+    ],
+    [
+     38,
+     31,
+     71,
+     78
+    ],
+    [
+     38,
+     31,
+     70,
+     78
+    ],
+    [
+     35,
+     31,
+     68,
+     78
+    ],
+    [
+     28,
+     33,
+     74,
+     76
+    ],
+    [
+     27,
+     32,
+     71,
+     77
+    ],
+    [
+     27,
+     31,
+     71,
+     78
+    ]
+   ],
+   "hit_frames": [
+    4,
+    5,
+    6
+   ],
+   "hitbox": {
+    "4": [
+     84,
+     26,
+     55,
+     75
+    ],
+    "5": [
+     84,
+     13,
+     55,
+     88
+    ],
+    "6": [
+     84,
+     19,
+     55,
+     82
+    ]
+   },
+   "impact_frame": 5,
+   "smear_frame": 4,
+   "cancel_frames": [
+    11,
+    13
+   ],
+   "reach_px": 63,
+   "files": {
+    "with_fx": "Demon_Ember_Attack2_200x112_14f.png",
+    "no_fx": "Demon_Ember_Attack2_NoFX_200x112_14f.png",
+    "fx_only": "Demon_Ember_Attack2_FXOnly_200x112_14f.png",
+    "shadow": "Demon_Shadow_Attack2_200x112_14f.png"
+   }
+  },
+  "Taunt": {
+   "file": "Demon_Ember_Taunt_128x112_16f.png",
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 16,
+   "ms": [
+    110,
+    130,
+    160,
+    100,
+    100,
+    110,
+    160,
+    160,
+    160,
+    120,
+    110,
+    120,
+    130,
+    140,
+    150,
+    150
+   ],
+   "fps_equivalent": 7.6,
+   "loop": false,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     28,
+     34,
+     71,
+     75
+    ],
+    [
+     33,
+     33,
+     72,
+     76
+    ],
+    [
+     33,
+     29,
+     72,
+     80
+    ],
+    [
+     24,
+     26,
+     81,
+     83
+    ],
+    [
+     24,
+     23,
+     81,
+     86
+    ],
+    [
+     24,
+     22,
+     81,
+     87
+    ],
+    [
+     24,
+     20,
+     81,
+     89
+    ],
+    [
+     24,
+     19,
+     81,
+     90
+    ],
+    [
+     23,
+     20,
+     82,
+     89
+    ],
+    [
+     23,
+     23,
+     82,
+     86
+    ],
+    [
+     27,
+     26,
+     71,
+     83
+    ],
+    [
+     27,
+     29,
+     71,
+     80
+    ],
+    [
+     27,
+     30,
+     71,
+     79
+    ],
+    [
+     27,
+     33,
+     71,
+     76
+    ],
+    [
+     27,
+     32,
+     71,
+     77
+    ],
+    [
+     27,
+     31,
+     71,
+     78
+    ]
+   ],
+   "hold_frames": [
+    7,
+    9
+   ],
+   "files": {
+    "with_fx": "Demon_Ember_Taunt_128x112_16f.png",
+    "no_fx": "Demon_Ember_Taunt_NoFX_128x112_16f.png",
+    "fx_only": null,
+    "shadow": "Demon_Shadow_Taunt_128x112_16f.png"
+   }
+  },
+  "Hurt": {
+   "file": "Demon_Ember_Hurt_128x112_7f.png",
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 7,
+   "ms": [
+    40,
+    80,
+    80,
+    90,
+    100,
+    110,
+    120
+   ],
+   "fps_equivalent": 11.3,
+   "loop": false,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": [
+    [
+     21,
+     20,
+     88,
+     89
+    ],
+    [
+     19,
+     20,
+     88,
+     89
+    ],
+    [
+     18,
+     21,
+     88,
+     88
+    ],
+    [
+     22,
+     29,
+     72,
+     80
+    ],
+    [
+     24,
+     26,
+     72,
+     83
+    ],
+    [
+     27,
+     26,
+     72,
+     83
+    ],
+    [
+     27,
+     31,
+     71,
+     78
+    ]
+   ],
+   "knockback_inside_cell_px": [
+    -3,
+    -5,
+    -6,
+    -6,
+    -4,
+    -1,
+    0
+   ],
+   "files": {
+    "with_fx": "Demon_Ember_Hurt_128x112_7f.png",
+    "no_fx": "Demon_Ember_Hurt_NoFX_128x112_7f.png",
+    "fx_only": null,
+    "shadow": "Demon_Shadow_Hurt_128x112_7f.png"
+   }
+  },
+  "Death": {
+   "file": "Demon_Ember_Death_160x112_26f.png",
+   "cell": [
+    160,
+    112
+   ],
+   "frames": 26,
+   "ms": [
+    80,
+    100,
+    100,
+    110,
+    80,
+    70,
+    80,
+    110,
+    90,
+    120,
+    100,
+    90,
+    90,
+    100,
+    90,
+    100,
+    110,
+    120,
+    140,
+    90,
+    90,
+    100,
+    110,
+    120,
+    110,
+    900
+   ],
+   "fps_equivalent": 7.6,
+   "loop": false,
+   "feet_pivot": [
+    59,
+    108
+   ],
+   "hurtbox": null,
+   "note": "disable the hurtbox when Death starts; hold the last frame (900 ms) or keep it as a corpse",
+   "files": {
+    "with_fx": "Demon_Ember_Death_160x112_26f.png",
+    "no_fx": "Demon_Ember_Death_NoFX_160x112_26f.png",
+    "fx_only": null,
+    "shadow": "Demon_Shadow_Death_160x112_26f.png"
+   }
+  }
+ },
+ "sheet_rows": [
+  {
+   "animation": "Idle",
+   "y": 0,
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 10
+  },
+  {
+   "animation": "Walk",
+   "y": 112,
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 10
+  },
+  {
+   "animation": "IdleToRun",
+   "y": 224,
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 4
+  },
+  {
+   "animation": "Run",
+   "y": 336,
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 8
+  },
+  {
+   "animation": "RunToIdle",
+   "y": 448,
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 5
+  },
+  {
+   "animation": "Attack",
+   "y": 560,
+   "cell": [
+    200,
+    112
+   ],
+   "frames": 16
+  },
+  {
+   "animation": "Attack2",
+   "y": 672,
+   "cell": [
+    200,
+    112
+   ],
+   "frames": 14
+  },
+  {
+   "animation": "Taunt",
+   "y": 784,
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 16
+  },
+  {
+   "animation": "Hurt",
+   "y": 896,
+   "cell": [
+    128,
+    112
+   ],
+   "frames": 7
+  },
+  {
+   "animation": "Death",
+   "y": 1008,
+   "cell": [
+    160,
+    112
+   ],
+   "frames": 26
+  }
+ ]
+}

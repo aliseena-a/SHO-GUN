@@ -156,6 +156,17 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
+		if !remove_projectile && game.boss.active && game.boss.health > 0 &&
+		   rl.CheckCollisionCircleRec(
+			   projectile.position,
+			   projectile.radius,
+			   boss_hurtbox(game.boss),
+		   ) {
+			damage_boss(&game.boss, FIRE_DEMON_SHOTGUN_DAMAGE, projectile.velocity.x)
+			trigger_screen_shake(game, 2)
+			remove_projectile = true
+		}
+
 		if remove_projectile {
 			ordered_remove(&game.projectiles, projectile_index)
 		}

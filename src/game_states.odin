@@ -15,6 +15,7 @@ trigger_screen_shake :: proc(game: ^Game, strength: f32) {
 reset_level :: proc(game: ^Game) {
 	game.player.position = game.player_spawn
 	game.player.health = game.balance.player_health
+	game.hit_stop_timer = 0
 	game.player.velocity = {}
 	game.player.grounded = false
 	game.player.dropping_through_platform = false
@@ -46,6 +47,12 @@ reset_level :: proc(game: ^Game) {
 	clear(&game.sorcerer_orbs)
 	clear(&game.impacts)
 	clear(&game.enemies)
+	game.boss = Boss{
+		position = game.boss_spawn,
+		health = FIRE_DEMON_HEALTH,
+		active = game.boss_spawn_found,
+		animation = .TAUNT,
+	}
 
 	for spawn_index in 0..<len(game.enemy_spawn_points) {
 		spawn := game.enemy_spawn_points[spawn_index]
@@ -100,6 +107,10 @@ reset_level :: proc(game: ^Game) {
 
 // Handle menu/game state input and call the focused gameplay update systems.
 update_game :: proc(game: ^Game, delta_time: f32) {
+	if game.state == .PLAYING && game.hit_stop_timer > 0 {
+		game.hit_stop_timer = max(0, game.hit_stop_timer - delta_time)
+		return
+	}
 	game.health_ui_time += delta_time
 	if game.health_ui_shake_timer > 0 {
 		game.health_ui_shake_timer = max(0, game.health_ui_shake_timer - delta_time)
@@ -118,6 +129,9 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 
 	if rl.IsKeyPressed(.F3) {
 		game.debug_mode = !game.debug_mode
+		if !game.debug_mode {
+			game.player.damage_cooldown = 0
+		}
 	}
 
 	if game.shake_timer > 0 {
@@ -302,7 +316,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 
 		// Update enemies, then resolve projectile movement and hits.
 		update_enemies(game, delta_time)
-
+		update_boss(game, delta_time)
 		update_projectiles(game, delta_time)
 		update_sorcerer_orbs(game, delta_time)
 

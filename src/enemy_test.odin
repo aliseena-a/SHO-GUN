@@ -99,6 +99,50 @@ test_sorcerer_gravity_platform_edge_and_cast_pause :: proc(t: ^testing.T) {
 }
 
 @(test)
+test_enemy1_gets_light_knockback_when_damaged :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{300, 100}},
+		level_size = rl.Vector2{960, 540},
+		enemies = make([dynamic]Enemy),
+	}
+	defer delete(game.enemies)
+	append(&game.enemies, Enemy{
+		position = rl.Vector2{100, 100},
+		health = 6,
+		max_health = 6,
+		state = .CHASE,
+		patrol_direction = -1,
+	})
+
+	damage_enemy(&game.enemies[0], 1, 1)
+	testing.expect_value(t, game.enemies[0].knockback_velocity.x, ENEMY_KNOCKBACK_SPEED)
+	update_enemies(&game, 0.1)
+	testing.expect_value(t, game.enemies[0].position.x, 100 + ENEMY_KNOCKBACK_SPEED * 0.1)
+}
+
+@(test)
+test_sorcerer_gets_light_knockback_when_damaged :: proc(t: ^testing.T) {
+	game := Game{
+		player = Player{position = rl.Vector2{300, 100}},
+		level_size = rl.Vector2{960, 540},
+	}
+	enemy := Enemy{
+		position = rl.Vector2{100, 100},
+		health = 6,
+		max_health = 6,
+		is_sorcerer = true,
+		state = .ATTACK,
+		patrol_direction = -1,
+	}
+
+	damage_enemy(&enemy, 1, 1)
+	testing.expect_value(t, enemy.state, Enemy_State.HURT)
+	testing.expect_value(t, enemy.knockback_velocity.x, ENEMY_KNOCKBACK_SPEED)
+	update_sorcerer_enemy(&game, &enemy, 0.1)
+	testing.expect_value(t, enemy.position.x, 100 + ENEMY_KNOCKBACK_SPEED * 0.1)
+}
+
+@(test)
 test_gollux_moves_slowly_and_damages_player_with_attack :: proc(t: ^testing.T) {
 	game := Game{
 		player = Player{position = rl.Vector2{300, 100}, health = 3},

@@ -3,9 +3,8 @@ package sho_gun
 import "core:testing"
 import rl "vendor:raylib"
 
-@(test)
-test_ldtk_ammo_entities_load_as_pickups :: proc(t: ^testing.T) {
-	game := Game{
+new_level_test_game :: proc() -> Game {
+	return Game{
 		platforms = make([dynamic]Platform),
 		spikes = make([dynamic]Spike_Hazard),
 		walls = make([dynamic]Solid_Wall),
@@ -17,18 +16,35 @@ test_ldtk_ammo_entities_load_as_pickups :: proc(t: ^testing.T) {
 		sorcerer_spawn_points = make([dynamic]rl.Vector2),
 		gollux_spawn_points = make([dynamic]rl.Vector2),
 		ammo_pickups = make([dynamic]Ammo_Pickup),
+		projectiles = make([dynamic]Projectile),
+		sorcerer_orbs = make([dynamic]Sorcerer_Orb),
+		impacts = make([dynamic]Impact_Effect),
+		enemies = make([dynamic]Enemy),
 	}
-	defer delete(game.platforms)
-	defer delete(game.spikes)
-	defer delete(game.walls)
-	defer delete(game.background_tiles)
-	defer delete(game.level_tiles)
-	defer delete(game.spike_tiles)
-	defer delete(game.portals)
-	defer delete(game.enemy_spawn_points)
-	defer delete(game.sorcerer_spawn_points)
-	defer delete(game.gollux_spawn_points)
-	defer delete(game.ammo_pickups)
+}
+
+delete_level_test_game :: proc(game: ^Game) {
+	delete(game.platforms)
+	delete(game.spikes)
+	delete(game.walls)
+	delete(game.background_tiles)
+	delete(game.level_tiles)
+	delete(game.spike_tiles)
+	delete(game.portals)
+	delete(game.enemy_spawn_points)
+	delete(game.sorcerer_spawn_points)
+	delete(game.gollux_spawn_points)
+	delete(game.ammo_pickups)
+	delete(game.projectiles)
+	delete(game.sorcerer_orbs)
+	delete(game.impacts)
+	delete(game.enemies)
+}
+
+@(test)
+test_ldtk_ammo_entities_load_as_pickups :: proc(t: ^testing.T) {
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
 
 	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 1, 0)) {
 		return
@@ -74,30 +90,10 @@ test_ammo_pickup_fills_to_capacity_and_waits_when_full :: proc(t: ^testing.T) {
 
 @(test)
 test_load_ldtk_world :: proc(t: ^testing.T) {
-	game := Game{
-		platforms = make([dynamic]Platform),
-		spikes = make([dynamic]Spike_Hazard),
-		walls = make([dynamic]Solid_Wall),
-		background_tiles = make([dynamic]Level_Tile),
-		level_tiles = make([dynamic]Level_Tile),
-		spike_tiles = make([dynamic]Level_Tile),
-		portals = make([dynamic]Level_Portal),
-		enemy_spawn_points = make([dynamic]rl.Vector2),
-		sorcerer_spawn_points = make([dynamic]rl.Vector2),
-		gollux_spawn_points = make([dynamic]rl.Vector2),
-	}
-	defer delete(game.platforms)
-	defer delete(game.spikes)
-	defer delete(game.walls)
-	defer delete(game.background_tiles)
-	defer delete(game.level_tiles)
-	defer delete(game.spike_tiles)
-	defer delete(game.portals)
-	defer delete(game.enemy_spawn_points)
-	defer delete(game.sorcerer_spawn_points)
-	defer delete(game.gollux_spawn_points)
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
 
-	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 0, -1)) {
+	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 0, 1)) {
 		return
 	}
 	testing.expect(t, len(game.level_tiles) > 0)
@@ -114,37 +110,17 @@ test_load_ldtk_world :: proc(t: ^testing.T) {
 	testing.expect_value(t, game.portals[1].position, rl.Vector2{944, 368})
 	testing.expect(t, len(game.walls) > 0)
 	testing.expect(t, len(game.platforms) > 0)
-	testing.expect_value(t, len(game.enemy_spawn_points), 2)
-	testing.expect_value(t, len(game.sorcerer_spawn_points), 2)
-	testing.expect_value(t, game.sorcerer_spawn_points[0], rl.Vector2{440, 232})
-	testing.expect_value(t, game.sorcerer_spawn_points[1], rl.Vector2{536, 280})
-	testing.expect_value(t, game.player_spawn, rl.Vector2{152, 118})
+	testing.expect_value(t, len(game.enemy_spawn_points), 1)
+	testing.expect_value(t, len(game.sorcerer_spawn_points), 1)
+	testing.expect_value(t, game.sorcerer_spawn_points[0], rl.Vector2{552, 264})
+	testing.expect_value(t, len(game.gollux_spawn_points), 1)
+	testing.expect_value(t, game.player_spawn, rl.Vector2{896, 368})
 }
 
 @(test)
 test_load_ldtk_spikes_as_hazards :: proc(t: ^testing.T) {
-	game := Game{
-		platforms = make([dynamic]Platform),
-		spikes = make([dynamic]Spike_Hazard),
-		walls = make([dynamic]Solid_Wall),
-		background_tiles = make([dynamic]Level_Tile),
-		level_tiles = make([dynamic]Level_Tile),
-		spike_tiles = make([dynamic]Level_Tile),
-		portals = make([dynamic]Level_Portal),
-		enemy_spawn_points = make([dynamic]rl.Vector2),
-		sorcerer_spawn_points = make([dynamic]rl.Vector2),
-		gollux_spawn_points = make([dynamic]rl.Vector2),
-	}
-	defer delete(game.platforms)
-	defer delete(game.spikes)
-	defer delete(game.walls)
-	defer delete(game.background_tiles)
-	defer delete(game.level_tiles)
-	defer delete(game.spike_tiles)
-	defer delete(game.portals)
-	defer delete(game.enemy_spawn_points)
-	defer delete(game.sorcerer_spawn_points)
-	defer delete(game.gollux_spawn_points)
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
 
 	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 2, 0)) {
 		return
@@ -161,40 +137,12 @@ test_load_ldtk_spikes_as_hazards :: proc(t: ^testing.T) {
 
 @(test)
 test_portal_loads_destination_player_start :: proc(t: ^testing.T) {
-	game := Game{
-		player = Player{health = 7, position = rl.Vector2{944, 112}},
-		balance = Balance_Settings{player_health = 10},
-		platforms = make([dynamic]Platform),
-		spikes = make([dynamic]Spike_Hazard),
-		walls = make([dynamic]Solid_Wall),
-		background_tiles = make([dynamic]Level_Tile),
-		level_tiles = make([dynamic]Level_Tile),
-		spike_tiles = make([dynamic]Level_Tile),
-		portals = make([dynamic]Level_Portal),
-		enemy_spawn_points = make([dynamic]rl.Vector2),
-		sorcerer_spawn_points = make([dynamic]rl.Vector2),
-		gollux_spawn_points = make([dynamic]rl.Vector2),
-		projectiles = make([dynamic]Projectile),
-		sorcerer_orbs = make([dynamic]Sorcerer_Orb),
-		impacts = make([dynamic]Impact_Effect),
-		enemies = make([dynamic]Enemy),
-	}
-	defer delete(game.platforms)
-	defer delete(game.spikes)
-	defer delete(game.walls)
-	defer delete(game.background_tiles)
-	defer delete(game.level_tiles)
-	defer delete(game.spike_tiles)
-	defer delete(game.portals)
-	defer delete(game.enemy_spawn_points)
-	defer delete(game.sorcerer_spawn_points)
-	defer delete(game.gollux_spawn_points)
-	defer delete(game.projectiles)
-	defer delete(game.sorcerer_orbs)
-	defer delete(game.impacts)
-	defer delete(game.enemies)
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
+	game.player = Player{health = 7, position = rl.Vector2{896, 368}}
+	game.balance.player_health = 10
 
-	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 0, -1)) {
+	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 0, 1)) {
 		return
 	}
 	game.player.position = rl.Vector2{944, 368}
@@ -241,38 +189,10 @@ test_portal_loads_destination_player_start :: proc(t: ^testing.T) {
 
 @(test)
 test_key_pickup_unlocks_boss_entrance_and_transports_to_boss_location :: proc(t: ^testing.T) {
-	game := Game{
-		player = Player{health = 2},
-		balance = Balance_Settings{player_health = 3},
-		platforms = make([dynamic]Platform),
-		spikes = make([dynamic]Spike_Hazard),
-		walls = make([dynamic]Solid_Wall),
-		background_tiles = make([dynamic]Level_Tile),
-		level_tiles = make([dynamic]Level_Tile),
-		spike_tiles = make([dynamic]Level_Tile),
-		portals = make([dynamic]Level_Portal),
-		enemy_spawn_points = make([dynamic]rl.Vector2),
-		sorcerer_spawn_points = make([dynamic]rl.Vector2),
-		gollux_spawn_points = make([dynamic]rl.Vector2),
-		projectiles = make([dynamic]Projectile),
-		sorcerer_orbs = make([dynamic]Sorcerer_Orb),
-		impacts = make([dynamic]Impact_Effect),
-		enemies = make([dynamic]Enemy),
-	}
-	defer delete(game.platforms)
-	defer delete(game.spikes)
-	defer delete(game.walls)
-	defer delete(game.background_tiles)
-	defer delete(game.level_tiles)
-	defer delete(game.spike_tiles)
-	defer delete(game.portals)
-	defer delete(game.enemy_spawn_points)
-	defer delete(game.sorcerer_spawn_points)
-	defer delete(game.gollux_spawn_points)
-	defer delete(game.projectiles)
-	defer delete(game.sorcerer_orbs)
-	defer delete(game.impacts)
-	defer delete(game.enemies)
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
+	game.player.health = 2
+	game.balance.player_health = 3
 
 	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", 1, 0)) {
 		return
@@ -304,51 +224,28 @@ test_key_pickup_unlocks_boss_entrance_and_transports_to_boss_location :: proc(t:
 
 	advance_boss_entrance_transition(&game, "assets/levels/world.ldtk", BOSS_BLACK_HOLD_DURATION)
 	testing.expect_value(t, game.level_index, BOSS_DESTINATION_LEVEL)
-	testing.expect_value(t, game.player.position, rl.Vector2{137, 358})
+	testing.expect_value(t, game.player.position, rl.Vector2{121, 390})
 	testing.expect_value(t, game.player.health, 2)
+	testing.expect(t, game.boss_spawn_found)
+	testing.expect_value(t, game.boss_spawn, rl.Vector2{440, 448})
+	testing.expect(t, game.boss.active)
+	testing.expect_value(t, game.boss.health, FIRE_DEMON_HEALTH)
+	testing.expect_value(t, game.boss.animation, Boss_Animation.TAUNT)
 	testing.expect(t, !game.has_key)
 	testing.expect_value(t, game.boss_transition_phase, Boss_Transition_Phase.FADE_IN)
 }
 
 @(test)
 test_level_six_spawn_and_starting_teleport :: proc(t: ^testing.T) {
-	game := Game{
-		player = Player{health = 2},
-		balance = Balance_Settings{player_health = 3},
-		platforms = make([dynamic]Platform),
-		spikes = make([dynamic]Spike_Hazard),
-		walls = make([dynamic]Solid_Wall),
-		background_tiles = make([dynamic]Level_Tile),
-		level_tiles = make([dynamic]Level_Tile),
-		spike_tiles = make([dynamic]Level_Tile),
-		portals = make([dynamic]Level_Portal),
-		enemy_spawn_points = make([dynamic]rl.Vector2),
-		sorcerer_spawn_points = make([dynamic]rl.Vector2),
-		gollux_spawn_points = make([dynamic]rl.Vector2),
-		projectiles = make([dynamic]Projectile),
-		sorcerer_orbs = make([dynamic]Sorcerer_Orb),
-		impacts = make([dynamic]Impact_Effect),
-		enemies = make([dynamic]Enemy),
-	}
-	defer delete(game.platforms)
-	defer delete(game.spikes)
-	defer delete(game.walls)
-	defer delete(game.background_tiles)
-	defer delete(game.level_tiles)
-	defer delete(game.spike_tiles)
-	defer delete(game.portals)
-	defer delete(game.enemy_spawn_points)
-	defer delete(game.sorcerer_spawn_points)
-	defer delete(game.gollux_spawn_points)
-	defer delete(game.projectiles)
-	defer delete(game.sorcerer_orbs)
-	defer delete(game.impacts)
-	defer delete(game.enemies)
+	game := new_level_test_game()
+	defer delete_level_test_game(&game)
+	game.player.health = 2
+	game.balance.player_health = 3
 
 	if !testing.expect(t, load_ldtk_level(&game, "assets/levels/world.ldtk", STARTING_LEVEL_INDEX, -1)) {
 		return
 	}
-	testing.expect_value(t, game.player_spawn, rl.Vector2{169, 278})
+	testing.expect_value(t, game.player_spawn, rl.Vector2{169, 294})
 	testing.expect(t, game.starting_teleport_available)
 	testing.expect_value(t, game.starting_teleport_position, rl.Vector2{752, 320})
 	testing.expect_value(t, game.level_background.texture_index, LEVEL_BACKGROUND_1_INDEX)
@@ -361,8 +258,9 @@ test_level_six_spawn_and_starting_teleport :: proc(t: ^testing.T) {
 	testing.expect_value(t, game.level_index, STARTING_LEVEL_INDEX)
 	advance_starting_teleport(&game, "assets/levels/world.ldtk", STARTING_TELEPORT_FADE_DURATION)
 	testing.expect_value(t, game.level_index, STARTING_ZONE_LEVEL_INDEX)
-	testing.expect_value(t, game.player.position, rl.Vector2{288, 32})
+	testing.expect_value(t, game.player.position, rl.Vector2{160, 0})
 	testing.expect_value(t, game.player.health, 2)
+	testing.expect(t, game.starting_zone_found)
 	testing.expect_value(t, game.level_background.texture_index, LEVEL_BACKGROUND_4B_INDEX)
 	testing.expect_value(t, game.starting_teleport_phase, Starting_Teleport_Phase.FADE_IN)
 	advance_starting_teleport(&game, "assets/levels/world.ldtk", STARTING_TELEPORT_FADE_DURATION)
