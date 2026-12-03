@@ -39,7 +39,7 @@ All third-party assets, and tools used in this project that were not created by 
 | UI Universal Soundpack | https://cyrex-studios.itch.io/universal-ui-soundpack | Nathan Gibson | License: Attribution 4.0 International (CC BY 4.0) | 
 | 400+ Sounds Pack | https://ci.itch.io/400-sounds-pack | Chequered Ink | Creative Commons CC0 / Public Domain
 | Snakes Second Authentic Gun Sounds | https://f8studios.itch.io/snakes-second-authentic-gun-sounds-pack | 	SnakeF8 | ** | 
-| 
+
 
 
 ## Fonts
