@@ -16,7 +16,8 @@ FIRE_DEMON_WALK_SPEED :: 74.0
 FIRE_DEMON_RUN_SPEED :: 193.0
 FIRE_DEMON_RUN_DISTANCE :: 150.0
 FIRE_DEMON_ATTACK_RANGE :: 135.0
-FIRE_DEMON_ATTACK_COOLDOWN :: 0.25
+FIRE_DEMON_ATTACK_COOLDOWN :: 0.05
+FIRE_DEMON_HURT_RECOVERY :: 0.75
 FIRE_DEMON_ATTACK_LUNGE_SPEED :: 200.0
 FIRE_DEMON_KNOCKBACK_SPEED :: 55.0
 FIRE_DEMON_KNOCKBACK_DAMPING :: 8.0
@@ -211,9 +212,13 @@ damage_boss :: proc(game: ^Game, boss: ^Boss, damage, attack_direction_x: f32) {
 	}
 	if boss.health <= 0 {
 		boss_start_animation(boss, .DEATH)
-	} else {
+	} else if boss.animation != .ATTACK &&
+	          boss.animation != .ATTACK2 &&
+	          boss.animation != .HURT &&
+	          boss.hurt_reaction_cooldown <= 0 {
 		boss_start_animation(boss, .HURT)
-	}
+		boss.hurt_reaction_cooldown = FIRE_DEMON_HURT_RECOVERY
+	}	
 }
 
 boss_player_in_range :: proc(boss: Boss, player: Player) -> bool {
@@ -454,6 +459,7 @@ update_boss :: proc(game: ^Game, delta_time: f32) {
 	}
 	boss.hit_flash_timer = max(0, boss.hit_flash_timer - delta_time)
 	boss.attack_cooldown = max(0, boss.attack_cooldown - delta_time)
+	boss.hurt_reaction_cooldown = max(0, boss.hurt_reaction_cooldown - delta_time)
 	boss_update_physics(game, boss, delta_time)
 
 	// Keep the death animation running after the boss can no longer fight.
@@ -490,7 +496,7 @@ update_boss :: proc(game: ^Game, delta_time: f32) {
 			   previous_time < FIRE_DEMON_ATTACK_CANCEL_END {
 				boss.attack_cancel_checked = true
 				if !boss_player_in_range(boss^, game.player) {
-					boss.attack_cooldown = 0.25
+					boss.attack_cooldown = FIRE_DEMON_ATTACK_COOLDOWN
 					boss_start_animation(boss, .IDLE)
 					return
 				}
@@ -513,7 +519,7 @@ update_boss :: proc(game: ^Game, delta_time: f32) {
 			   previous_time < FIRE_DEMON_ATTACK2_CANCEL_END {
 				boss.attack_cancel_checked = true
 				if !boss_player_in_range(boss^, game.player) {
-					boss.attack_cooldown = 0.25
+					boss.attack_cooldown = FIRE_DEMON_ATTACK_COOLDOWN
 					boss_start_animation(boss, .IDLE)
 					return
 				}

@@ -7,6 +7,9 @@ ENEMY_WIDTH :: 26.0
 ENEMY_HEIGHT :: 30.0
 ENEMY_HURT_DURATION :: 0.12
 ENEMY_ATTACK_HIT_FRAME :: 8
+ENEMY_ATTACK_HIT_END_FRAME :: 11
+ENEMY_ATTACK_FOLLOWUP_FRAME :: 16
+ENEMY_ATTACK_FOLLOWUP_END_FRAME :: 19
 ENEMY_IDLE_FRAME_WIDTH :: 64
 ENEMY_RUN_FRAME_WIDTH :: 96
 ENEMY_ATTACK_FRAME_WIDTH :: 144
@@ -158,6 +161,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				enemy.animation_time = 0
 				enemy.animation_frame = 0
 				enemy.attack_hit_applied = false
+				enemy.attack_followup_hit_applied = false
 			} else if math.abs(to_player.x) > game.balance.knight_attack_range * 0.6 {
 				enemy.patrol_direction = 1 if to_player.x >= 0 else -1
 				movement_x = enemy.speed * enemy.patrol_direction
@@ -169,9 +173,16 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				int(enemy.animation_time * ENEMY_ATTACK_FPS),
 				ENEMY_ATTACK_FRAME_COUNT - 1,
 			)
-			if !enemy.attack_hit_applied && enemy.animation_frame >= ENEMY_ATTACK_HIT_FRAME {
+			first_strike_active :=
+				enemy.animation_frame >= ENEMY_ATTACK_HIT_FRAME &&
+				enemy.animation_frame <= ENEMY_ATTACK_HIT_END_FRAME
+			followup_strike_active :=
+				enemy.animation_frame >= ENEMY_ATTACK_FOLLOWUP_FRAME &&
+				enemy.animation_frame <= ENEMY_ATTACK_FOLLOWUP_END_FRAME
+			if first_strike_active && !enemy.attack_hit_applied {
 				if distance <= game.balance.knight_attack_range + 12 &&
-				   game.player.damage_cooldown == 0 {
+				   game.player.damage_cooldown <= 0 {
+					rl.PlaySound(game.knight_attack_sound)
 					damage_player(
 						game,
 						game.balance.knight_attack_damage,
@@ -180,10 +191,31 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 							enemy.position.y + f32(ENEMY_HEIGHT) / 2,
 						},
 					)
-					game.player.damage_cooldown = 0.6
+					game.player.damage_cooldown = 0.18
 					trigger_screen_shake(game, 4)
+					enemy.attack_hit_applied = true
 				}
+			} else if enemy.animation_frame > ENEMY_ATTACK_HIT_END_FRAME {
 				enemy.attack_hit_applied = true
+			}
+			if followup_strike_active && !enemy.attack_followup_hit_applied {
+				if distance <= game.balance.knight_attack_range + 12 &&
+				   game.player.damage_cooldown <= 0 {
+					rl.PlaySound(game.knight_attack_sound)
+					damage_player(
+						game,
+						game.balance.knight_attack_damage,
+						rl.Vector2{
+							enemy.position.x + f32(ENEMY_WIDTH) / 2,
+							enemy.position.y + f32(ENEMY_HEIGHT) / 2,
+						},
+					)
+					game.player.damage_cooldown = 0.18
+					trigger_screen_shake(game, 4)
+					enemy.attack_followup_hit_applied = true
+				}
+			} else if enemy.animation_frame > ENEMY_ATTACK_FOLLOWUP_END_FRAME {
+				enemy.attack_followup_hit_applied = true
 			}
 			if enemy.state_timer >= enemy_animation_duration(.ATTACK) {
 				enemy.state = .CHASE

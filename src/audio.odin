@@ -26,6 +26,8 @@ set_audio_volume :: proc(game: ^Game, volume: f32) {
 	rl.SetSoundVolume(game.enemy_hit_sound, game.audio_volume)
 	rl.SetSoundVolume(game.player_hit_sound, game.audio_volume)
 	rl.SetSoundVolume(game.sword_swing_sound, game.audio_volume)
+	rl.SetSoundVolume(game.sorcerer_cast_sound, game.audio_volume)
+	rl.SetSoundVolume(game.knight_attack_sound, game.audio_volume)
 	rl.SetSoundVolume(game.death_sound, game.audio_volume)
 	rl.SetSoundVolume(game.victory_sound, game.audio_volume)
 }

@@ -473,6 +473,57 @@ draw_debug_colliders :: proc(game: Game) {
 			"Enemy",
 			rl.PURPLE,
 		)
+		if enemy.state == .ATTACK {
+			if enemy.is_gollux && enemy.animation_frame >= GOLLUX_ATTACK_HIT_FRAME {
+				attack_width := game.balance.gollux_attack_range + GOLLUX_WIDTH / 2
+				attack_box := rl.Rectangle{
+					enemy.position.x + GOLLUX_WIDTH / 2,
+					enemy.position.y,
+					attack_width,
+					GOLLUX_HEIGHT,
+				}
+				if enemy.patrol_direction < 0 {
+					attack_box.x -= attack_width
+				}
+				draw_debug_bounds(attack_box, "Gollux Attack", rl.RED)
+			} else if !enemy.is_gollux && !enemy.is_sorcerer &&
+			          enemy.animation_frame >= ENEMY_ATTACK_HIT_FRAME &&
+			          enemy.animation_frame <= ENEMY_ATTACK_HIT_END_FRAME {
+				attack_range := game.balance.knight_attack_range + 12
+				enemy_center := rl.Vector2{
+					enemy.position.x + ENEMY_WIDTH / 2,
+					enemy.position.y + ENEMY_HEIGHT / 2,
+				}
+				draw_debug_bounds(
+					rl.Rectangle{
+						enemy_center.x - attack_range,
+						enemy_center.y - attack_range,
+						attack_range * 2,
+						attack_range * 2,
+					},
+					"Knight Strike 1",
+					rl.RED,
+				)
+			} else if !enemy.is_gollux && !enemy.is_sorcerer &&
+			          enemy.animation_frame >= ENEMY_ATTACK_FOLLOWUP_FRAME &&
+			          enemy.animation_frame <= ENEMY_ATTACK_FOLLOWUP_END_FRAME {
+				attack_range := game.balance.knight_attack_range + 12
+				enemy_center := rl.Vector2{
+					enemy.position.x + ENEMY_WIDTH / 2,
+					enemy.position.y + ENEMY_HEIGHT / 2,
+				}
+				draw_debug_bounds(
+					rl.Rectangle{
+						enemy_center.x - attack_range,
+						enemy_center.y - attack_range,
+						attack_range * 2,
+						attack_range * 2,
+					},
+					"Knight Strike 2",
+					rl.RED,
+				)
+			}
+		}
 	}
 	for pickup in game.ammo_pickups {
 		draw_debug_bounds(
@@ -561,33 +612,55 @@ draw_debug_colliders :: proc(game: Game) {
 				game.boss.position,
 			)
 			if hitbox.width > 0 {
-				rl.DrawRectangleLinesEx(hitbox, 1, rl.RED)
+				draw_debug_bounds(hitbox, "Boss Attack", rl.RED)
 			}
 		}
 	}
+	if game.weapon_mode == .SWORD && game.slash_effect_active {
+		slash_range := game.balance.sword_light_range
+		if game.slash_type == .REGULAR {
+			slash_range = game.balance.sword_regular_range
+		} else if game.slash_type == .GROUP {
+			slash_range = game.balance.sword_group_range
+		}
+		player_center := rl.Vector2{
+			game.player.position.x + f32(PLAYER_WIDTH) / 2,
+			game.player.position.y + f32(PLAYER_HEIGHT) / 2,
+		}
+		draw_debug_bounds(
+			rl.Rectangle{
+				player_center.x - slash_range,
+				player_center.y - slash_range,
+				slash_range * 2,
+				slash_range * 2,
+			},
+			"Sword Attack Range",
+			rl.LIME,
+		)
+	}
 	for projectile in game.projectiles {
 		radius := projectile.radius
-		rl.DrawRectangleLinesEx(
+		draw_debug_bounds(
 			rl.Rectangle{
 				projectile.position.x - radius,
 				projectile.position.y - radius,
 				radius * 2,
 				radius * 2,
 			},
-			1,
+			"Player Bullet",
 			rl.ORANGE,
 		)
 	}
 	for orb in game.sorcerer_orbs {
 		radius := orb.radius
-		rl.DrawRectangleLinesEx(
+		draw_debug_bounds(
 			rl.Rectangle{
 				orb.position.x - radius,
 				orb.position.y - radius,
 				radius * 2,
 				radius * 2,
 			},
-			1,
+			"Sorcerer Orb",
 			rl.PINK,
 		)
 	}
@@ -791,9 +864,8 @@ draw_level_background :: proc(game: Game) {
 	)
 }
 
-// Fill menu screens with the cave background while keeping UI text in front.
-draw_menu_background :: proc(game: Game) {
-	texture := game.level_background_images.background4b
+// Stretch a background image across a screen before drawing its UI.
+draw_screen_background :: proc(texture: rl.Texture2D) {
 	if texture.id == 0 {
 		return
 	}
@@ -816,7 +888,7 @@ render_game :: proc(game: Game) {
 	// Menus are drawn without a camera; gameplay is drawn in the world camera below.
 	switch game.state {
 	case .TITLE:
-		draw_menu_background(game)
+		draw_screen_background(game.level_background_images.background4b)
 		draw_centered_text("SHO-GUN", 150, 56, rl.RAYWHITE)
 		if game.menu_selection == 0 {
 			draw_centered_text("> START GAME", 320, 24, rl.SKYBLUE)
@@ -839,7 +911,7 @@ render_game :: proc(game: Game) {
 			draw_centered_text("Asset loading failed", WINDOW_HEIGHT - 34, 18, rl.RED)
 		}
 	case .SETTINGS:
-		draw_menu_background(game)
+		draw_screen_background(game.level_background_images.background4b)
 		draw_centered_text("SETTINGS", 120, 42, rl.RAYWHITE)
 		difficulty_color := rl.LIGHTGRAY
 		difficulty_prefix := cstring("  ")
@@ -872,13 +944,14 @@ render_game :: proc(game: Game) {
 			volume_color,
 		)
 		draw_centered_text("UP/DOWN: SELECT   LEFT/RIGHT: ADJUST", 350, 18, rl.LIGHTGRAY)
-		draw_centered_text("ENTER: TOGGLE DIFFICULTY   E/ESC: BACK", 380, 18, rl.LIGHTGRAY)
+		draw_centered_text("ENTER: TOGGLE DIFFICULTY   E: BACK", 380, 18, rl.LIGHTGRAY)
 	case .TUTORIAL:
-		draw_menu_background(game)
+		draw_screen_background(game.level_background_images.background4b)
 		draw_centered_text("TUTORIAL", 110, 42, rl.RAYWHITE)
 		draw_centered_text("A/D: MOVE   SPACE: JUMP   LEFT CLICK: SHOOT + RECOIL", 200, 24, rl.LIGHTGRAY)
 		draw_centered_text("Q: SWITCH   SWORD: CLICK LIGHT / HOLD GROUP / RIGHT CLICK REGULAR", 240, 18, rl.LIGHTGRAY)
 	case .GAME_OVER:
+		draw_screen_background(game.level_background_images.background3)
 		rl.DrawRectangle(0, 0, rl.GetRenderWidth(), rl.GetRenderHeight(), rl.Color{0, 0, 0, 0})
 		draw_centered_text("YOU DIED", 145, 64, rl.RED)
 		draw_centered_text("Press E to return to the menu", 235, 24, rl.RAYWHITE)
@@ -890,7 +963,7 @@ render_game :: proc(game: Game) {
 		draw_centered_text("Press SPACE to start over", 275, 24, rl.GREEN)
 	case .PAUSED:
 		draw_centered_text("GAME PAUSED", 200, 40, rl.RAYWHITE)
-		draw_centered_text("M/Enter/ESC: Resume   E: Return to menu", 270, 20, rl.SKYBLUE)
+		draw_centered_text("M/Enter: Resume   E: Return to menu", 270, 20, rl.SKYBLUE)
 	case .PLAYING:
 		// Follow the player and apply shake to the game world.
 		rl.BeginMode2D(game_camera(game))

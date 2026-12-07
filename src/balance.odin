@@ -4,7 +4,7 @@ import fmt "core:fmt"
 import "core:encoding/json"
 import os "core:os"
 
-// Look up a setting only when the JSON value is an object.aaaaaaaaaa
+// Look up a setting only when the JSON value is an object
 balance_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	object, ok := value.(json.Object)
 	if !ok {

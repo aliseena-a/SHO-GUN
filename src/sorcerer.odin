@@ -239,6 +239,7 @@ update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bo
 		)
 		if !enemy.attack_hit_applied && enemy.animation_frame >= SORCERER_CAST_FRAME {
 			spawn_sorcerer_orb(game, enemy^)
+			rl.PlaySound(game.sorcerer_cast_sound)
 			enemy.attack_hit_applied = true
 		}
 		if enemy.state_timer >= f32(SORCERER_FRAME_COUNT) / SORCERER_ANIMATION_FPS {

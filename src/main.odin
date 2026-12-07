@@ -87,6 +87,20 @@ main :: proc() {
 	if !rl.IsSoundReady(game.sword_swing_sound) {
 		panic("Could not load sword swing sound")
 	}
+	game.sorcerer_cast_sound = rl.LoadSound(
+		"..\\assets\\audio\\400 Sounds Pack\\Other\\whoosh_1.wav",
+	)
+	defer rl.UnloadSound(game.sorcerer_cast_sound)
+	if !rl.IsSoundReady(game.sorcerer_cast_sound) {
+		panic("Could not load Sorcerer orb cast sound")
+	}
+	game.knight_attack_sound = rl.LoadSound(
+		"..\\assets\\audio\\400 Sounds Pack\\Weapons\\sword_clash.wav",
+	)
+	defer rl.UnloadSound(game.knight_attack_sound)
+	if !rl.IsSoundReady(game.knight_attack_sound) {
+		panic("Could not load Knight attack sound")
+	}
 	// Load short effects as sounds and long background tracks as music streams.
 	game.death_sound = rl.LoadSound(
 		"..\\assets\\audio\\400 Sounds Pack\\Musical Effects\\harpsichord_defeated.wav",

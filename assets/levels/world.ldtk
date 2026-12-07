@@ -15587,7 +15587,7 @@
 						},
 						{
 							"__identifier": "Enemy1",
-							"__grid": [11,76],
+							"__grid": [13,74],
 							"__pivot": [0,0],
 							"__tags": [],
 							"__tile": null,
@@ -15596,10 +15596,10 @@
 							"width": 16,
 							"height": 16,
 							"defUid": 33,
-							"px": [176,1216],
+							"px": [208,1184],
 							"fieldInstances": [],
-							"__worldX": -688,
-							"__worldY": 432
+							"__worldX": -656,
+							"__worldY": 400
 						},
 						{
 							"__identifier": "Enemy1",
@@ -15683,7 +15683,7 @@
 						},
 						{
 							"__identifier": "Enemy1",
-							"__grid": [32,52],
+							"__grid": [44,49],
 							"__pivot": [0,0],
 							"__tags": [],
 							"__tile": null,
@@ -15692,10 +15692,10 @@
 							"width": 16,
 							"height": 16,
 							"defUid": 33,
-							"px": [512,832],
+							"px": [704,784],
 							"fieldInstances": [],
-							"__worldX": -352,
-							"__worldY": 48
+							"__worldX": -160,
+							"__worldY": 0
 						}
 					]
 				},
