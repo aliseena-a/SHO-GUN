@@ -6,7 +6,7 @@ import rl "vendor:raylib"
 ENEMY_WIDTH :: 26.0
 ENEMY_HEIGHT :: 30.0
 ENEMY_HURT_DURATION :: 0.12
-ENEMY_ATTACK_HIT_FRAME :: 10
+ENEMY_ATTACK_HIT_FRAME :: 8
 ENEMY_IDLE_FRAME_WIDTH :: 64
 ENEMY_RUN_FRAME_WIDTH :: 96
 ENEMY_ATTACK_FRAME_WIDTH :: 144
@@ -237,6 +237,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 				}
 			}
 		}
+		resolve_enemy_player_horizontal_collision(game, enemy, horizontal_delta)
 
 		// Apply gravity and resolve vertical contacts with solids and one-way platforms.
 		previous_y := enemy.position.y

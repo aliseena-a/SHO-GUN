@@ -23,6 +23,36 @@ enemy_size :: proc(enemy: Enemy) -> rl.Vector2 {
 	return rl.Vector2{ENEMY_WIDTH, ENEMY_HEIGHT}
 }
 
+// Keep enemy movement from carrying a living enemy through the player.
+resolve_enemy_player_horizontal_collision :: proc(game: ^Game, enemy: ^Enemy, horizontal_delta: f32) {
+	if enemy.state == .DEAD {
+		return
+	}
+	size := enemy_size(enemy^)
+	overlaps_y :=
+		enemy.position.y + size.y > game.player.position.y &&
+		enemy.position.y < game.player.position.y + f32(PLAYER_HEIGHT)
+	overlaps_x :=
+		enemy.position.x + size.x > game.player.position.x &&
+		enemy.position.x < game.player.position.x + f32(PLAYER_WIDTH)
+	if !overlaps_x || !overlaps_y {
+		return
+	}
+
+	player_center := game.player.position.x + f32(PLAYER_WIDTH) / 2
+	enemy_center := enemy.position.x + size.x / 2
+	if horizontal_delta > 0 && enemy_center < player_center {
+		enemy.position.x = game.player.position.x - size.x
+	} else if horizontal_delta < 0 && enemy_center > player_center {
+		enemy.position.x = game.player.position.x + f32(PLAYER_WIDTH)
+	} else if enemy_center < player_center {
+		enemy.position.x = game.player.position.x - size.x
+	} else {
+		enemy.position.x = game.player.position.x + f32(PLAYER_WIDTH)
+	}
+	enemy.knockback_velocity.x = 0
+}
+
 // Shared hit handling keeps flashes and damage states consistent across enemies.
 damage_enemy :: proc(game: ^Game, enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 	// Ignore hits that cannot affect a living enemy.

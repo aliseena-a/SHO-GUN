@@ -134,10 +134,10 @@ update_player_platform_drop :: proc(player: ^Player) {
 	}
 }
 
-// Keep horizontal movement from pushing the player through Gollux.
-resolve_player_gollux_horizontal_collisions :: proc(game: ^Game, horizontal_delta: f32) {
+// Keep horizontal movement from pushing the player through living enemies.
+resolve_player_enemy_horizontal_collisions :: proc(game: ^Game, horizontal_delta: f32) {
 	for enemy in game.enemies {
-		if !enemy.is_gollux || enemy.state == .DEAD {
+		if enemy.state == .DEAD {
 			continue
 		}
 		size := enemy_size(enemy)
@@ -217,7 +217,7 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 			}
 		}
 	}
-	resolve_player_gollux_horizontal_collisions(game, horizontal_delta)
+	resolve_player_enemy_horizontal_collisions(game, horizontal_delta)
 	resolve_player_boss_horizontal_collision(game, horizontal_delta)
 
 	// Down starts a platform drop; jump is only accepted while grounded.
@@ -260,9 +260,9 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 		}
 	}
 
-	// Gollux can be stood on, so resolve its vertical collision separately.
+	// Living enemies can be stood on or bumped from below.
 	for enemy in game.enemies {
-		if !enemy.is_gollux || enemy.state == .DEAD {
+		if enemy.state == .DEAD {
 			continue
 		}
 		size := enemy_size(enemy)

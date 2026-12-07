@@ -162,16 +162,19 @@ update_sorcerer_physics :: proc(game: Game, enemy: ^Enemy, delta_time: f32) {
 // Sorcerers retreat from the player and pause to cast.
 update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool {
 	// Update gravity and hit knockback before choosing the next AI action.
+	previous_x := enemy.position.x
 	update_sorcerer_physics(game^, enemy, delta_time)
 	apply_sorcerer_knockback(game^, enemy, delta_time)
 
 	// Keep hurt and death animations from being interrupted by the normal AI.
 	if enemy.state == .DEAD {
+		resolve_enemy_player_horizontal_collision(game, enemy, enemy.position.x-previous_x)
 		enemy.state_timer += delta_time
 		enemy.animation_frame = SORCERER_FRAME_COUNT - 1
 		return enemy.state_timer >= SORCERER_DEATH_DURATION
 	}
 	if enemy.state == .HURT {
+		resolve_enemy_player_horizontal_collision(game, enemy, enemy.position.x-previous_x)
 		enemy.state_timer += delta_time
 		enemy.animation_frame = 0
 		if enemy.state_timer >= SORCERER_HURT_DURATION {
@@ -225,6 +228,7 @@ update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bo
 		next_x = sorcerer_limit_to_support(game^, enemy^, next_x)
 		enemy.position.x = next_x
 	}
+	resolve_enemy_player_horizontal_collision(game, enemy, enemy.position.x-previous_x)
 
 	// Cast once per animation, then wait for the cooldown before another orb.
 	if enemy.state == .ATTACK {

@@ -314,7 +314,7 @@ Game :: struct {
 	menu_selection: int,
 	settings_menu_selection: int,
 	difficulty: Difficulty,
-	music_volume: f32,
+	audio_volume: f32,
 	assets_loaded: bool,
 	debug_mode: bool,
 	shotgun_sound: rl.Sound,

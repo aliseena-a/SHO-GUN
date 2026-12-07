@@ -11,7 +11,7 @@ main :: proc() {
 	game := Game{
 		state = .TITLE,
 		difficulty = .NORMAL,
-		music_volume = 1,
+		audio_volume = 1,
 		player  = Player{
 			position = rl.Vector2{70, WINDOW_HEIGHT - 94},
 		},
@@ -120,7 +120,7 @@ main :: proc() {
 		panic("Could not load Battle Against The Devil background music")
 	}
 	game.battle_music.looping = true
-	set_music_volume(&game, game.music_volume)
+	set_audio_volume(&game, game.audio_volume)
 	if !load_balance_settings(&game.balance, "../assets/config/balance.json") {
 		panic("Could not load gameplay balance settings")
 	}

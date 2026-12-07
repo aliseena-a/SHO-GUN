@@ -864,9 +864,9 @@ render_game :: proc(game: Game) {
 			volume_color = rl.SKYBLUE
 			volume_prefix = "> "
 		}
-		volume_percent := int(game.music_volume * 100)
+		volume_percent := int(game.audio_volume * 100)
 		draw_centered_text(
-			fmt.ctprintf("%sMUSIC VOLUME: %d%%", volume_prefix, volume_percent),
+			fmt.ctprintf("%sVOLUME: %d%%", volume_prefix, volume_percent),
 			265,
 			24,
 			volume_color,

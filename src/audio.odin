@@ -2,7 +2,7 @@ package sho_gun
 
 import rl "vendor:raylib"
 
-MUSIC_VOLUME_STEP :: 0.05
+AUDIO_VOLUME_STEP :: 0.05
 
 // Play the shared sound used by menu navigation and selection.
 play_menu_sound :: proc(game: ^Game) {
@@ -10,16 +10,24 @@ play_menu_sound :: proc(game: ^Game) {
 }
 
 // Keep the menu's 0-to-1 volume value inside the range expected by raylib.
-clamp_music_volume :: proc(volume: f32) -> f32 {
+clamp_audio_volume :: proc(volume: f32) -> f32 {
 	return clamp(volume, 0, 1)
 }
 
-// Apply one music-volume setting to every track so switching songs keeps the same level.
-set_music_volume :: proc(game: ^Game, volume: f32) {
-	game.music_volume = clamp_music_volume(volume)
-	rl.SetMusicVolume(game.camping_music, game.music_volume)
-	rl.SetMusicVolume(game.maze_music, game.music_volume)
-	rl.SetMusicVolume(game.battle_music, game.music_volume)
+// Apply one volume setting to every music track and sound effect.
+set_audio_volume :: proc(game: ^Game, volume: f32) {
+	game.audio_volume = clamp_audio_volume(volume)
+	rl.SetMusicVolume(game.camping_music, game.audio_volume)
+	rl.SetMusicVolume(game.maze_music, game.audio_volume)
+	rl.SetMusicVolume(game.battle_music, game.audio_volume)
+	rl.SetSoundVolume(game.shotgun_sound, game.audio_volume)
+	rl.SetSoundVolume(game.menu_sound, game.audio_volume)
+	rl.SetSoundVolume(game.bullet_hit_sound, game.audio_volume)
+	rl.SetSoundVolume(game.enemy_hit_sound, game.audio_volume)
+	rl.SetSoundVolume(game.player_hit_sound, game.audio_volume)
+	rl.SetSoundVolume(game.sword_swing_sound, game.audio_volume)
+	rl.SetSoundVolume(game.death_sound, game.audio_volume)
+	rl.SetSoundVolume(game.victory_sound, game.audio_volume)
 }
 
 // Choose a track from the current level; menus, death, and invalid levels stay silent.

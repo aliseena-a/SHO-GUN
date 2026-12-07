@@ -316,7 +316,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			return_to_title_menu(game)
 		}
 	case .SETTINGS:
-		// Settings has two rows: difficulty and music volume.
+		// Settings has two rows: difficulty and audio volume.
 		if rl.IsKeyPressed(.E) || rl.IsKeyPressed(.ESCAPE) || rl.IsKeyPressed(.BACKSPACE) {
 			play_menu_sound(game)
 			return_to_title_menu(game)
@@ -339,10 +339,10 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			}
 		} else if game.settings_menu_selection == 1 {
 			if rl.IsKeyPressed(.LEFT) {
-				set_music_volume(game, game.music_volume - MUSIC_VOLUME_STEP)
+				set_audio_volume(game, game.audio_volume - AUDIO_VOLUME_STEP)
 				play_menu_sound(game)
 			} else if rl.IsKeyPressed(.RIGHT) {
-				set_music_volume(game, game.music_volume + MUSIC_VOLUME_STEP)
+				set_audio_volume(game, game.audio_volume + AUDIO_VOLUME_STEP)
 				play_menu_sound(game)
 			}
 		}
