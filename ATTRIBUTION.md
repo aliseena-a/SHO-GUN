@@ -62,7 +62,6 @@ All third-party assets, and tools used in this project that were not created by 
 - I used Copilot to work through LDtk loading, sprite animation, and collision issues, including the differences between walls, one-way platforms, spikes, and projectile hitboxes. I still made the level layouts and decided what I wanted those systems to do.
 - Copilot also helped with debugging and follow-up features such as the boss health bar, menus, music, and death and victory screens. I described the intended behavior, then asked for adjustments when the result did not match what I wanted.
 
-Copilot was a development aid, not a replacement for my decisions. I chose the features, supplied assets and design details, and guided revisions. I also learned that accepting help without understanding how systems connect can make later changes harder, so I need to spend more time reading, testing, and documenting the code myself.
 
 
 ---
