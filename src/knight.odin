@@ -53,6 +53,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		enemy.attack_cooldown = max(0, enemy.attack_cooldown - delta_time)
 		enemy.jump_cooldown = max(0, enemy.jump_cooldown - delta_time)
 
+		// Each enemy type has its own update function; remove finished animations here.
 		if enemy.is_gollux {
 			if update_gollux_enemy(game, enemy, delta_time) {
 				ordered_remove(&game.enemies, enemy_index)
@@ -113,6 +114,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 		}
 
 		// Each state decides behavior first; shared movement and collisions run afterward.
+		// Decide whether to idle, patrol, chase, attack, recover, or die.
 		switch enemy.state {
 		case .IDLE:
 			enemy.state_timer += delta_time
@@ -209,6 +211,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
+		// Apply the chosen movement and knockback, then keep the enemy out of walls.
 		horizontal_delta := (movement_x + enemy.knockback_velocity.x) * delta_time
 		enemy.position.x += horizontal_delta
 		enemy.knockback_velocity.x *= max(0, 1 - ENEMY_KNOCKBACK_DAMPING * delta_time)
@@ -235,6 +238,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
+		// Apply gravity and resolve vertical contacts with solids and one-way platforms.
 		previous_y := enemy.position.y
 		enemy.velocity_y += GRAVITY * delta_time
 		enemy.position.y += enemy.velocity_y * delta_time
@@ -276,6 +280,7 @@ update_enemies :: proc(game: ^Game, delta_time: f32) {
 			enemy.drop_through_platform_y = -1
 		}
 
+		// Clamp patrol movement to its assigned platform and the level bounds.
 		if enemy.state == .PATROL {
 			if enemy.position.x < enemy.left_bound {
 				enemy.position.x = enemy.left_bound

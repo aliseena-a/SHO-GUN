@@ -3,6 +3,7 @@ package sho_gun
 import rl "vendor:raylib"
 
 // Runtime player position, movement, health, and animation.
+// Position and movement values use the top-left corner of the player's collider.
 Player :: struct {
 	position: rl.Vector2,
 	speed:    f32,
@@ -21,6 +22,7 @@ Player :: struct {
 }
 
 // Enemy AI, movement, combat, and animation state.
+// One shared structure stores the state used by Knight, Sorcerer, and Gollux.
 Enemy :: struct {
 	position: rl.Vector2,
 	speed:    f32,
@@ -99,6 +101,7 @@ Boss_Animations :: struct {
 	death: rl.Texture2D,
 }
 
+// Boss timers record progress through frame-timed animation and combat states.
 Boss :: struct {
 	position: rl.Vector2,
 	velocity_y: f32,
@@ -144,6 +147,7 @@ Swing_Direction :: enum {
 	DOWN,
 }
 
+// Shotgun pellets and Sorcerer orbs keep separate structs because their behavior differs.
 Projectile :: struct {
 	position: rl.Vector2,
 	velocity: rl.Vector2,
@@ -208,6 +212,7 @@ Level_Portal :: struct {
 	destination_index: int,
 }
 
+// Boss entrance fades through a black hold while the destination level loads.
 Boss_Transition_Phase :: enum {
 	NONE,
 	FADE_OUT,
@@ -313,6 +318,11 @@ Game :: struct {
 	assets_loaded: bool,
 	debug_mode: bool,
 	shotgun_sound: rl.Sound,
+	menu_sound: rl.Sound,
+	bullet_hit_sound: rl.Sound,
+	enemy_hit_sound: rl.Sound,
+	player_hit_sound: rl.Sound,
+	sword_swing_sound: rl.Sound,
 	death_sound: rl.Sound,
 	death_fade_active: bool,
 	death_fade_timer: f32,

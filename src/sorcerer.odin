@@ -28,6 +28,7 @@ spawn_sorcerer_orb :: proc(game: ^Game, enemy: Enemy) {
 	}
 	direction := rl.Vector2{player_center.x - orb_position.x, player_center.y - orb_position.y}
 	length := math.sqrt(direction.x * direction.x + direction.y * direction.y)
+	// Normalize the aim so the configured speed is consistent in every direction.
 	if length > 0 {
 		direction.x /= length
 		direction.y /= length
@@ -49,6 +50,7 @@ spawn_sorcerer_orb :: proc(game: ^Game, enemy: Enemy) {
 
 // Keep retreating Sorcerers on the support surface they currently occupy.
 sorcerer_limit_to_support :: proc(game: Game, enemy: Enemy, next_x: f32) -> f32 {
+	// Find the surface currently under the Sorcerer and clamp retreat to its edge.
 	enemy_bottom := enemy.position.y + SORCERER_HEIGHT
 	for platform in game.platforms {
 		platform_right := platform.position.x + platform.size.x
@@ -159,9 +161,11 @@ update_sorcerer_physics :: proc(game: Game, enemy: ^Enemy, delta_time: f32) {
 
 // Sorcerers retreat from the player and pause to cast.
 update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool {
+	// Update gravity and hit knockback before choosing the next AI action.
 	update_sorcerer_physics(game^, enemy, delta_time)
 	apply_sorcerer_knockback(game^, enemy, delta_time)
 
+	// Keep hurt and death animations from being interrupted by the normal AI.
 	if enemy.state == .DEAD {
 		enemy.state_timer += delta_time
 		enemy.animation_frame = SORCERER_FRAME_COUNT - 1
@@ -193,6 +197,7 @@ update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bo
 
 	attack_will_start :=
 		enemy.state != .ATTACK && in_range && enemy.attack_cooldown <= 0
+	// Retreat while the player is nearby, but do not move during a cast.
 	if enemy.state != .ATTACK && !attack_will_start && in_range &&
 	   to_player.x != 0 && game.balance.sorcerer_retreat_speed > 0 {
 		retreat_delta := game.balance.sorcerer_retreat_speed * delta_time
@@ -221,6 +226,7 @@ update_sorcerer_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bo
 		enemy.position.x = next_x
 	}
 
+	// Cast once per animation, then wait for the cooldown before another orb.
 	if enemy.state == .ATTACK {
 		enemy.state_timer += delta_time
 		enemy.animation_frame = min(

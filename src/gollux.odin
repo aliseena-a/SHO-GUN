@@ -28,6 +28,7 @@ gollux_animation_source :: proc(state: Enemy_State, frame: int) -> rl.Rectangle 
 	frame_count := GOLLUX_IDLE_FRAME_COUNT
 	cell_width := GOLLUX_IDLE_FRAME_WIDTH
 	source_offset := 0
+	// Animation sheets use different cell spacing for idle and padded actions.
 	switch state {
 	case .IDLE:
 	case .PATROL, .CHASE:
@@ -75,11 +76,13 @@ gollux_player_in_melee_range :: proc(
 
 // Gollux pursues slowly, attacks without interruption, and blocks the player.
 update_gollux_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool {
+	// Keep the final death frame visible until the removal timer ends.
 	if enemy.state == .DEAD {
 		enemy.state_timer += delta_time
 		enemy.animation_frame = GOLLUX_HIT_FRAME_COUNT - 1
 		return enemy.state_timer >= GOLLUX_DEATH_DURATION
 	}
+	// Hurt and attack animations finish before chase logic can change their state.
 	if enemy.state == .HURT {
 		enemy.state_timer += delta_time
 		enemy.animation_frame = min(
@@ -147,6 +150,7 @@ update_gollux_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool
 		math.abs(to_player.y) <= detection_range
 	is_attacking := enemy.state == .ATTACK || enemy.state == .HURT
 
+	// Start an attack only when close enough and its cooldown has finished.
 	if !is_attacking &&
 	   gollux_player_in_melee_range(enemy^, game.player, game.balance.gollux_attack_range, 0) &&
 	   enemy.attack_cooldown <= 0 {
@@ -158,6 +162,7 @@ update_gollux_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool
 		is_attacking = true
 	}
 
+	// When not attacking, approach the player while respecting walls and body blocking.
 	if !is_attacking {
 		move_delta := f32(0)
 		chase_distance := game.balance.gollux_attack_range + GOLLUX_CHASE_HYSTERESIS
@@ -212,6 +217,7 @@ update_gollux_enemy :: proc(game: ^Game, enemy: ^Enemy, delta_time: f32) -> bool
 		enemy.position.x = clamp(next_x, 0, max(0, game.level_size.x-GOLLUX_WIDTH))
 	}
 
+	// Gravity and vertical collisions keep Gollux on the level's surfaces.
 	previous_y := enemy.position.y
 	enemy.velocity_y += GRAVITY * delta_time
 	enemy.position.y += enemy.velocity_y * delta_time

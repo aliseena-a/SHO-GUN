@@ -7,6 +7,7 @@ WINDOW_HEIGHT :: 540
 
 // Build the game data, load assets, and run the update/draw loop.
 main :: proc() {
+	// Keep all runtime state and dynamic lists together for cleanup at shutdown.
 	game := Game{
 		state = .TITLE,
 		difficulty = .NORMAL,
@@ -47,6 +48,7 @@ main :: proc() {
 	defer delete(game.gollux_spawn_points)
 	defer delete(game.sorcerer_orbs)
 
+	// Initialize the window before loading graphics or audio assets.
 	rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "SHO-GUN")
 	defer rl.CloseWindow()
 	rl.InitAudioDevice()
@@ -60,6 +62,32 @@ main :: proc() {
 	if !rl.IsSoundReady(game.shotgun_sound) {
 		panic("Could not load shotgun firing sound")
 	}
+	game.menu_sound = rl.LoadSound("..\\assets\\audio\\UI Soundpack\\MP3\\Minimalist8.mp3")
+	defer rl.UnloadSound(game.menu_sound)
+	if !rl.IsSoundReady(game.menu_sound) {
+		panic("Could not load menu sound")
+	}
+	game.bullet_hit_sound = rl.LoadSound("..\\assets\\audio\\bullet_hit.mp3")
+	defer rl.UnloadSound(game.bullet_hit_sound)
+	if !rl.IsSoundReady(game.bullet_hit_sound) {
+		panic("Could not load bullet impact sound")
+	}
+	game.enemy_hit_sound = rl.LoadSound("..\\assets\\audio\\impact_thud.mp3")
+	defer rl.UnloadSound(game.enemy_hit_sound)
+	if !rl.IsSoundReady(game.enemy_hit_sound) {
+		panic("Could not load enemy damage sound")
+	}
+	game.player_hit_sound = rl.LoadSound("..\\assets\\audio\\punch_impact_hit.mp3")
+	defer rl.UnloadSound(game.player_hit_sound)
+	if !rl.IsSoundReady(game.player_hit_sound) {
+		panic("Could not load player damage sound")
+	}
+	game.sword_swing_sound = rl.LoadSound("..\\assets\\audio\\swinging_staff.mp3")
+	defer rl.UnloadSound(game.sword_swing_sound)
+	if !rl.IsSoundReady(game.sword_swing_sound) {
+		panic("Could not load sword swing sound")
+	}
+	// Load short effects as sounds and long background tracks as music streams.
 	game.death_sound = rl.LoadSound(
 		"..\\assets\\audio\\400 Sounds Pack\\Musical Effects\\harpsichord_defeated.wav",
 	)
@@ -100,6 +128,7 @@ main :: proc() {
 	game.shotgun_ammo = game.balance.shotgun_starting_ammo
 
 	// Load all textures before the first frame is shown.
+	// Load each texture once and release it automatically when main exits.
 	game.player_texture = rl.LoadTexture("../assets/art/my_art/player_spritesheet.png")
 	defer rl.UnloadTexture(game.player_texture)
 	game.armed_player_texture = rl.LoadTexture("../assets/art/my_art/sword/player_armed_spritesheet.png")
@@ -198,11 +227,13 @@ main :: proc() {
 	defer rl.UnloadTexture(game.level_tileset)
 	game.spike_tileset = rl.LoadTexture("../assets/art/Obstacles/16-bit-spike-Sheet.png")
 	defer rl.UnloadTexture(game.spike_tileset)
+	// Load the starting level and populate the first set of runtime entities.
 	if !load_ldtk_level(&game, "../assets/levels/world.ldtk", STARTING_LEVEL_INDEX, -1) {
 		panic("Could not initialize the LDtk level")
 	}
 	reset_level(&game)
 
+	// The title screen uses this flag to report whether required art loaded.
 	game.assets_loaded =
 		game.player_texture.id != 0 &&
 		game.armed_player_texture.id != 0 &&

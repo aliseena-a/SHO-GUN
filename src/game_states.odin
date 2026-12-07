@@ -217,6 +217,7 @@ reset_level :: proc(game: ^Game) {
 
 // Handle menu/game state input and call the focused gameplay update systems.
 update_game :: proc(game: ^Game, delta_time: f32) {
+	// Death takes priority if the player and boss are defeated in the same frame.
 	if game.state == .PLAYING && game.player.health <= 0 && !game.death_fade_active {
 		begin_player_death_fade(game)
 		game.victory_delay_active = false
@@ -225,13 +226,16 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		game.victory_fade_timer = 0
 		rl.PlaySound(game.death_sound)
 	}
+	// Freeze normal gameplay while the death fade is on screen.
 	if game.death_fade_active {
 		advance_player_death_fade(game, delta_time)
 		return
 	}
+	// Start the victory sequence once the active boss has been defeated.
 	if game.state == .PLAYING && game.boss.active && game.boss.health <= 0 {
 		begin_victory_sequence(game)
 	}
+	// Let the death animation play, then freeze gameplay during the victory fade.
 	if game.state == .PLAYING && (game.victory_delay_active || game.victory_fade_active) {
 		if advance_victory_sequence(game, delta_time) {
 			rl.PlaySound(game.victory_sound)
@@ -240,11 +244,13 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			return
 		}
 	}
+	// Hit-stop pauses gameplay briefly on strong impacts.
 	if game.state == .PLAYING && game.hit_stop_timer > 0 {
 		game.hit_stop_timer = max(0, game.hit_stop_timer - delta_time)
 		return
 	}
 	game.health_ui_time += delta_time
+	// Reduce the health UI shake over time, then clear its offset.
 	if game.health_ui_shake_timer > 0 {
 		game.health_ui_shake_timer = max(0, game.health_ui_shake_timer - delta_time)
 		if game.health_ui_shake_timer > 0 {
@@ -260,6 +266,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		}
 	}
 
+	// Debug mode prevents damage; clear an old cooldown when normal play resumes.
 	if rl.IsKeyPressed(.F3) {
 		game.debug_mode = !game.debug_mode
 		if !game.debug_mode {
@@ -267,6 +274,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		}
 	}
 
+	// Fade the camera shake out smoothly after its timer expires.
 	if game.shake_timer > 0 {
 		game.shake_timer = max(0, game.shake_timer - delta_time)
 		if game.shake_timer > 0 {
@@ -283,12 +291,16 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 
 	switch game.state {
 	case .TITLE:
+		// Move through the three title options and activate the selected screen.
 		if rl.IsKeyPressed(.UP) || rl.IsKeyPressed(.W) {
 			game.menu_selection = (game.menu_selection + 2) % 3
+			play_menu_sound(game)
 		} else if rl.IsKeyPressed(.DOWN) || rl.IsKeyPressed(.S) {
 			game.menu_selection = (game.menu_selection + 1) % 3
+			play_menu_sound(game)
 		}
 		if rl.IsKeyPressed(.ENTER) {
+			play_menu_sound(game)
 			if game.menu_selection == 0 {
 				restart_game_from_start(game, LEVEL_PROJECT_PATH)
 			} else if game.menu_selection == 1 {
@@ -300,20 +312,26 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		}
 	case .TUTORIAL:
 		if rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.BACKSPACE) || rl.IsKeyPressed(.ESCAPE) {
+			play_menu_sound(game)
 			return_to_title_menu(game)
 		}
 	case .SETTINGS:
+		// Settings has two rows: difficulty and music volume.
 		if rl.IsKeyPressed(.E) || rl.IsKeyPressed(.ESCAPE) || rl.IsKeyPressed(.BACKSPACE) {
+			play_menu_sound(game)
 			return_to_title_menu(game)
 			return
 		}
 		if rl.IsKeyPressed(.UP) || rl.IsKeyPressed(.W) {
 			game.settings_menu_selection = (game.settings_menu_selection + 1) % 2
+			play_menu_sound(game)
 		} else if rl.IsKeyPressed(.DOWN) || rl.IsKeyPressed(.S) {
 			game.settings_menu_selection = (game.settings_menu_selection + 1) % 2
+			play_menu_sound(game)
 		}
 		if game.settings_menu_selection == 0 &&
 		   (rl.IsKeyPressed(.LEFT) || rl.IsKeyPressed(.RIGHT) || rl.IsKeyPressed(.ENTER)) {
+			play_menu_sound(game)
 			if game.difficulty == .NORMAL {
 				game.difficulty = .HARD
 			} else {
@@ -322,23 +340,32 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		} else if game.settings_menu_selection == 1 {
 			if rl.IsKeyPressed(.LEFT) {
 				set_music_volume(game, game.music_volume - MUSIC_VOLUME_STEP)
+				play_menu_sound(game)
 			} else if rl.IsKeyPressed(.RIGHT) {
 				set_music_volume(game, game.music_volume + MUSIC_VOLUME_STEP)
+				play_menu_sound(game)
 			}
 		}
 	case .GAME_OVER:
+		// The death screen either returns to the title or starts a fresh run.
 		if rl.IsKeyPressed(.E) {
+			play_menu_sound(game)
 			return_to_title_menu(game)
 		} else if rl.IsKeyPressed(.SPACE) {
+			play_menu_sound(game)
 			restart_game_from_start(game, LEVEL_PROJECT_PATH)
 		}
 	case .VICTORY:
+		// The victory screen uses the same return and restart controls as death.
 		if rl.IsKeyPressed(.E) {
+			play_menu_sound(game)
 			return_to_title_menu(game)
 		} else if rl.IsKeyPressed(.SPACE) {
+			play_menu_sound(game)
 			restart_game_from_start(game, LEVEL_PROJECT_PATH)
 		}
 	case .PLAYING:
+		// Finish screen transitions before accepting normal movement and combat input.
 		if game.boss_transition_phase != .NONE {
 			advance_boss_entrance_transition(game, LEVEL_PROJECT_PATH, delta_time)
 			return
@@ -356,9 +383,11 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 			return
 		}
 		if rl.IsKeyPressed(.M) || rl.IsKeyPressed(.ESCAPE) {
+			play_menu_sound(game)
 			game.state = .PAUSED
 			return
 		}
+		// Do not switch weapons in the middle of a sword animation.
 		if rl.IsKeyPressed(.Q) && !game.sword_attack_active {
 			game.weapon_mode = .SHOTGUN if game.weapon_mode == .SWORD else .SWORD
 			game.left_click_pending = false
@@ -382,6 +411,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		slash_aim_direction := rl.Vector2{math.cos(slash_aim_radians), math.sin(slash_aim_radians)}
 		handle_sword_input(game, slash_aim_direction, slash_aim_angle, delta_time)
 
+		// Decrease the invulnerability timer and hit flash every frame.
 		if game.player.damage_cooldown > 0 {
 			game.player.damage_cooldown -= delta_time
 			if game.player.damage_cooldown < 0 {
@@ -424,6 +454,7 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 
 		// Select a player animation based on the active weapon and movement.
 		game.player.animation_time += delta_time
+		// Select the player's sprite row and frame from weapon and movement state.
 		if game.weapon_mode == .SWORD {
 			if game.sword_attack_active {
 				if game.slash_type == .GROUP {
@@ -491,16 +522,20 @@ update_game :: proc(game: ^Game, delta_time: f32) {
 		update_sorcerer_orbs(game, delta_time)
 
 	case .PAUSED:
+		// Resume, restart the current level, or return to the title screen.
 		if rl.IsKeyPressed(.E) {
+			play_menu_sound(game)
 			return_to_title_menu(game)
 			return
 		}
 		if rl.IsKeyPressed(.R) {
+			play_menu_sound(game)
 			reset_level(game)
 			game.state = .PLAYING
 			return
 		}
 		if rl.IsKeyPressed(.M) || rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.ESCAPE) {
+			play_menu_sound(game)
 			game.state = .PLAYING
 			return
 		}

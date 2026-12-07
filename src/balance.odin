@@ -4,7 +4,7 @@ import fmt "core:fmt"
 import "core:encoding/json"
 import os "core:os"
 
-// Look up a setting only when the JSON value is an object.
+// Look up a setting only when the JSON value is an object.aaaaaaaaaa
 balance_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	object, ok := value.(json.Object)
 	if !ok {
@@ -59,6 +59,7 @@ balance_read_int :: proc(root: json.Value, key: string, destination: ^int) -> bo
 
 // Reject values that could break movement, damage, or animation calculations.
 validate_balance_settings :: proc(settings: Balance_Settings) -> bool {
+	// Reject invalid values before they can cause broken gameplay or math.
 	if settings.player_health <= 0 || settings.player_speed <= 0 ||
 	   settings.knight_health <= 0 || settings.knight_speed <= 0 ||
 	   settings.knight_alternate_speed <= 0 || settings.knight_aggro_range <= 0 ||
@@ -99,6 +100,7 @@ validate_balance_settings :: proc(settings: Balance_Settings) -> bool {
 
 // Load all gameplay tuning from JSON so balance edits only require a restart.
 load_balance_settings :: proc(settings: ^Balance_Settings, path: string) -> bool {
+	// Read and parse the whole settings file, then release its temporary memory.
 	data, read_error := os.read_entire_file(path, context.allocator)
 	if read_error != nil {
 		fmt.eprintln("Could not read balance file:", path, read_error)
@@ -112,11 +114,13 @@ load_balance_settings :: proc(settings: ^Balance_Settings, path: string) -> bool
 		return false
 	}
 	defer json.destroy_value(root)
+	// All balance fields are named values, so the file root must be an object.
 	if _, ok := root.(json.Object); !ok {
 		fmt.eprintln("Balance JSON root must be an object")
 		return false
 	}
 
+	// Stop at the first missing or incorrectly typed setting.
 	if !balance_read_int(root, "player_health", &settings.player_health) ||
 	   !balance_read_float(root, "player_speed", &settings.player_speed) ||
 	   !balance_read_float(root, "knight_health", &settings.knight_health) ||

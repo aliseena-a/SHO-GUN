@@ -31,6 +31,7 @@ fire_shotgun :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) {
 
 // Spend one shell, apply recoil, and create the spread of pellet projectiles.
 fire_shotgun_burst :: proc(game: ^Game, shotgun_anchor, mouse_position: rl.Vector2) -> bool {
+	// Ignore empty shots or a cursor exactly on the player.
 	if game.weapon_mode != .SHOTGUN || game.shotgun_ammo <= 0 {
 		return false
 	}
@@ -88,6 +89,7 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 		hit_wall := false
 
 		// Small movement steps prevent fast pellets tunneling through walls.
+		// Substeps keep fast projectiles from skipping through thin walls.
 		for step_index in 0..<step_count {
 			projectile.position.x += movement.x / f32(step_count)
 			projectile.position.y += movement.y / f32(step_count)
@@ -101,6 +103,7 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 				}
 				if rl.CheckCollisionCircleRec(projectile.position, projectile.radius, wall_rect) {
 					append(&game.impacts, Impact_Effect{position = projectile.position})
+					rl.PlaySound(game.bullet_hit_sound)
 					trigger_screen_shake(game, 3)
 					remove_projectile = true
 					hit_wall = true
@@ -121,6 +124,7 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
+		// Check enemies only if a wall or level edge did not already stop the pellet.
 		enemy_index := 0
 		for enemy_index < len(game.enemies) && !remove_projectile {
 			enemy := &game.enemies[enemy_index]
@@ -148,10 +152,12 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 				distance_y := player_center.y - enemy_center.y
 				distance := math.sqrt(distance_x * distance_x + distance_y * distance_y)
 				damage_enemy(
+					game,
 					enemy,
 					shotgun_damage_at_distance(game.balance, distance),
 					projectile.velocity.x,
 				)
+				rl.PlaySound(game.bullet_hit_sound)
 				trigger_screen_shake(game, 2)
 				remove_projectile = true
 			} else {
@@ -159,13 +165,15 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 			}
 		}
 
+		// The boss uses its own large hurtbox after ordinary enemies are checked.
 		if !remove_projectile && game.boss.active && game.boss.health > 0 &&
 		   rl.CheckCollisionCircleRec(
 			   projectile.position,
 			   projectile.radius,
 			   boss_hurtbox(game.boss),
 		   ) {
-			damage_boss(&game.boss, FIRE_DEMON_SHOTGUN_DAMAGE, projectile.velocity.x)
+			damage_boss(game, &game.boss, FIRE_DEMON_SHOTGUN_DAMAGE, projectile.velocity.x)
+			rl.PlaySound(game.bullet_hit_sound)
 			trigger_screen_shake(game, 2)
 			remove_projectile = true
 		}
@@ -186,6 +194,7 @@ update_projectiles :: proc(game: ^Game, delta_time: f32) {
 
 // Guide each orb for one second, then let its current velocity carry it straight.
 steer_sorcerer_orb :: proc(orb: ^Sorcerer_Orb, target: rl.Vector2, delta_time: f32) {
+	// After homing expires, leave velocity unchanged so the orb flies straight.
 	if orb.homing_time <= 0 {
 		return
 	}
@@ -213,6 +222,7 @@ update_sorcerer_orbs :: proc(game: ^Game, delta_time: f32) {
 		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
 	}
 
+	// Remove from the end so deleting one orb does not shift later indices.
 	for orb_index := len(game.sorcerer_orbs) - 1; orb_index >= 0; orb_index -= 1 {
 		orb := &game.sorcerer_orbs[orb_index]
 		orb.lifetime -= delta_time

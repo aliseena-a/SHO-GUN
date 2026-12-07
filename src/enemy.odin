@@ -24,10 +24,12 @@ enemy_size :: proc(enemy: Enemy) -> rl.Vector2 {
 }
 
 // Shared hit handling keeps flashes and damage states consistent across enemies.
-damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
+damage_enemy :: proc(game: ^Game, enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
+	// Ignore hits that cannot affect a living enemy.
 	if enemy.state == .DEAD || damage <= 0 {
 		return
 	}
+	rl.PlaySound(game.enemy_hit_sound)
 	enemy.hit_flash_timer = ENEMY_HIT_FLASH_DURATION
 	if !enemy.is_gollux {
 		knockback_direction := f32(1)
@@ -41,6 +43,7 @@ damage_enemy :: proc(enemy: ^Enemy, damage: f32, hit_direction_x: f32) {
 	}
 
 	enemy.health -= damage
+	// Dead enemies use their death animation instead of entering the hurt state.
 	if enemy.health <= 0 {
 		enemy.health = 0
 		enemy.state = .DEAD

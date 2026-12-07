@@ -12,12 +12,14 @@ draw_centered_text :: proc(text: cstring, y, font_size: i32, color: rl.Color) {
 	rl.DrawText(text, x, i32(f32(y) * scale), scaled_font_size, color)
 }
 
+// Scale UI and text to fit the current window size.
 screen_scale :: proc() -> f32 {
 	scale_x := f32(rl.GetRenderWidth()) / f32(WINDOW_WIDTH)
 	scale_y := f32(rl.GetRenderHeight()) / f32(WINDOW_HEIGHT)
 	return min(scale_x, scale_y)
 }
 
+// Keep the camera inside a level, or center it when the level is smaller than the view.
 clamp_camera_axis :: proc(target, world_size, half_view, shake_offset, zoom: f32) -> f32 {
 	if world_size <= half_view * 2 {
 		return world_size / 2
@@ -96,6 +98,7 @@ draw_slash_effect :: proc(game: Game) {
 }
 
 draw_key :: proc(game: Game) {
+	// Show the key at its pickup location or above the player after collection.
 	if !game.key_available && !game.has_key {
 		return
 	}
@@ -128,6 +131,7 @@ draw_key :: proc(game: Game) {
 }
 
 draw_ammo_pickups :: proc(game: Game) {
+	// Use a colored placeholder if the pickup texture could not be loaded.
 	for pickup in game.ammo_pickups {
 		destination := rl.Rectangle{
 			pickup.position.x,
@@ -186,6 +190,7 @@ draw_sorcerer :: proc(game: Game, enemy: Enemy) {
 
 // Choose the Knight strip and align the sprite to its feet.
 draw_enemy :: proc(game: Game, enemy: Enemy) {
+	// Route special enemies to their own sprite sheets before drawing Knights.
 	if enemy.is_gollux {
 		texture := game.gollux_animations.idle
 		switch enemy.state {
@@ -315,6 +320,7 @@ draw_enemy :: proc(game: Game, enemy: Enemy) {
 
 draw_boss :: proc(game: Game) {
 	boss := game.boss
+	// Boss animation and sprite are absent until an LDtk Boss entity was loaded.
 	if !boss.active {
 		return
 	}
@@ -383,6 +389,7 @@ draw_boss :: proc(game: Game) {
 }
 
 draw_level_tiles :: proc(texture: rl.Texture2D, tiles: [dynamic]Level_Tile) {
+	// Flip atlas source rectangles when LDtk marks a tile as mirrored.
 	if texture.id == 0 {
 		return
 	}
@@ -420,6 +427,7 @@ draw_debug_marker :: proc(label: cstring, position: rl.Vector2, tint: rl.Color) 
 }
 
 draw_debug_colliders :: proc(game: Game) {
+	// Draw runtime collision shapes and LDtk markers on top of the game world.
 	draw_debug_bounds(
 		rl.Rectangle{
 			game.player.position.x,
@@ -586,6 +594,7 @@ draw_debug_colliders :: proc(game: Game) {
 }
 
 draw_debug_overlay :: proc(game: Game) {
+	// Gather live values into a compact panel for debugging.
 	scale := screen_scale()
 	font_size := max(12, i32(16 * scale))
 	line_height := max(16, i32(20 * scale))
@@ -642,6 +651,7 @@ draw_debug_overlay :: proc(game: Game) {
 }
 
 draw_player_health_ui :: proc(game: Game) {
+	// The icon shows the health state; small sprites show each remaining health point.
 	scale := screen_scale()
 	icon_size := 40 * scale
 	health_size := 28 * scale
@@ -719,6 +729,7 @@ draw_boss_health_ui :: proc(game: Game) {
 }
 
 draw_death_player_icon :: proc(game: Game) {
+	// Enlarge the player icon so the death screen is visually distinct.
 	scale := screen_scale()
 	size := 128 * scale
 	margin := 24 * scale
@@ -753,6 +764,7 @@ draw_shotgun_ammo_ui :: proc(game: Game) {
 }
 
 draw_level_background :: proc(game: Game) {
+	// Pick the background texture that matches the current LDtk level.
 	texture := rl.Texture2D{}
 	switch game.level_background.texture_index {
 	case LEVEL_BACKGROUND_1_INDEX:
@@ -779,14 +791,32 @@ draw_level_background :: proc(game: Game) {
 	)
 }
 
+// Fill menu screens with the cave background while keeping UI text in front.
+draw_menu_background :: proc(game: Game) {
+	texture := game.level_background_images.background4b
+	if texture.id == 0 {
+		return
+	}
+	rl.DrawTexturePro(
+		texture,
+		rl.Rectangle{0, 0, f32(texture.width), f32(texture.height)},
+		rl.Rectangle{0, 0, f32(rl.GetRenderWidth()), f32(rl.GetRenderHeight())},
+		rl.Vector2{},
+		0,
+		rl.WHITE,
+	)
+}
+
 // Draw the current screen, including the world when gameplay is active.
 render_game :: proc(game: Game) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
 
 	rl.ClearBackground(rl.Color{18, 20, 29, 255})
+	// Menus are drawn without a camera; gameplay is drawn in the world camera below.
 	switch game.state {
 	case .TITLE:
+		draw_menu_background(game)
 		draw_centered_text("SHO-GUN", 150, 56, rl.RAYWHITE)
 		if game.menu_selection == 0 {
 			draw_centered_text("> START GAME", 320, 24, rl.SKYBLUE)
@@ -809,6 +839,7 @@ render_game :: proc(game: Game) {
 			draw_centered_text("Asset loading failed", WINDOW_HEIGHT - 34, 18, rl.RED)
 		}
 	case .SETTINGS:
+		draw_menu_background(game)
 		draw_centered_text("SETTINGS", 120, 42, rl.RAYWHITE)
 		difficulty_color := rl.LIGHTGRAY
 		difficulty_prefix := cstring("  ")
@@ -843,6 +874,7 @@ render_game :: proc(game: Game) {
 		draw_centered_text("UP/DOWN: SELECT   LEFT/RIGHT: ADJUST", 350, 18, rl.LIGHTGRAY)
 		draw_centered_text("ENTER: TOGGLE DIFFICULTY   E/ESC: BACK", 380, 18, rl.LIGHTGRAY)
 	case .TUTORIAL:
+		draw_menu_background(game)
 		draw_centered_text("TUTORIAL", 110, 42, rl.RAYWHITE)
 		draw_centered_text("A/D: MOVE   SPACE: JUMP   LEFT CLICK: SHOOT + RECOIL", 200, 24, rl.LIGHTGRAY)
 		draw_centered_text("Q: SWITCH   SWORD: CLICK LIGHT / HOLD GROUP / RIGHT CLICK REGULAR", 240, 18, rl.LIGHTGRAY)
@@ -869,6 +901,7 @@ render_game :: proc(game: Game) {
 		draw_level_tiles(game.background_tileset, game.background_tiles)
 
 		// Draw LDtk foreground tiles, falling back to collision rectangles if its art failed to load.
+		// Prefer authored level tiles, with simple rectangles as a loading fallback.
 		if game.level_tileset.id != 0 {
 			draw_level_tiles(game.level_tileset, game.level_tiles)
 		} else {
@@ -896,6 +929,7 @@ render_game :: proc(game: Game) {
 		}
 
 		// Draw the current sprite frame, flipping it when the player aims left.
+		// Draw the selected player sheet, falling back to a colored rectangle if needed.
 		if game.weapon_mode == .SWORD && game.armed_player_texture.id != 0 {
 			flip_horizontally := game.player.facing_left &&
 				!(game.sword_attack_active && game.slash_type != .GROUP && game.swing_direction == .LEFT)
@@ -979,6 +1013,7 @@ render_game :: proc(game: Game) {
 				rl.WHITE,
 			)
 		}
+		// Draw projectiles and effects after the player so they remain visible.
 		for orb in game.sorcerer_orbs {
 			if game.sorcerer_orb_texture.id != 0 {
 				frame := min(
@@ -1033,6 +1068,7 @@ render_game :: proc(game: Game) {
 			)
 		}
 
+		// Draw enemies and their optional debug values before the boss and HUD.
 		for enemy in game.enemies {
 			draw_enemy(game, enemy)
 			enemy_dimensions := enemy_size(enemy)
@@ -1058,6 +1094,7 @@ render_game :: proc(game: Game) {
 				i32(game.boss.position.x) - rl.MeasureText(health_text, 18) / 2
 			rl.DrawText(health_text, health_text_x, i32(game.boss.position.y) - 104, 18, rl.RAYWHITE)
 		}
+		// The debug panel stays visible above either the menu or the world.
 		if game.debug_mode {
 			draw_debug_colliders(game)
 		}
@@ -1074,6 +1111,7 @@ render_game :: proc(game: Game) {
 	if game.game_entry_fade_timer > 0 {
 		fade_amount = game.game_entry_fade_timer / GAME_ENTRY_FADE_DURATION
 	}
+	// Combine transition fades so overlapping transitions never reveal the world.
 	if game.boss_transition_phase != .NONE {
 		boss_fade_amount := f32(1)
 		switch game.boss_transition_phase {

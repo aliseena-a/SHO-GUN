@@ -46,8 +46,8 @@ All player, weapon, enemy, boss, slash, and impact textures are loaded during st
 - `src/level.odin` loads `assets/levels/world.ldtk`, applies its background image crop and scale, renders background and foreground tile layers, converts `wall` IntGrid cells to solid blockers and `platform` cells to one-way platforms, and reads spawn entities.
 - `src/render.odin` follows the player while clamping the camera to the LDtk level bounds, and draws player/enemy animation strips, slash animations, the shotgun, projectiles, and terrain impacts separately from update logic.
 - `src/main.odin` initializes the game and runs the update/render loop.
-- Odin test files stay beside the source they test so they can access the same package internals. Run them with `odin test src`.
 - `docs/gdd.md` contains the locked project scope and cut line.
+- `docs/code-map.md` explains where the main code, level data, configuration, and assets live.
 
 ## Design Pillars
 1. **Recoil-driven mobility** — the shotgun's kickback is the core traversal tool.

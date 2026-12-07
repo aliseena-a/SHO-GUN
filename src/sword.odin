@@ -18,6 +18,7 @@ GROUP_SLASH_FRAME :: 2
 
 // Get the duration and effect frame timing for each slash type.
 sword_slash_duration :: proc(slash_type: Slash_Type) -> f32 {
+	// Group slashes have more frames than the single-swing animations.
 	switch slash_type {
 	case .LIGHT:
 		return f32(ARMED_SWING_FRAME_COUNT) / SWORD_SWING_FPS
@@ -62,6 +63,7 @@ sword_slash_direction :: proc(aim: rl.Vector2) -> Swing_Direction {
 
 // Start a slash and save its aim so animation and damage stay aligned.
 start_sword_slash :: proc(game: ^Game, slash_type: Slash_Type, aim_direction: rl.Vector2, aim_angle: f32) {
+	// Save one attack's type and aim so the animation and hit direction match.
 	cooldown: f32
 	switch slash_type {
 	case .LIGHT:
@@ -82,10 +84,12 @@ start_sword_slash :: proc(game: ^Game, slash_type: Slash_Type, aim_direction: rl
 	game.sword_attack_cooldown = cooldown
 	game.player.velocity.x = 0
 	game.player.facing_left = aim_direction.x < 0
+	rl.PlaySound(game.sword_swing_sound)
 }
 
 // Damage enemies inside the active slash's range and direction.
 damage_enemies_with_sword :: proc(game: ^Game) {
+	// Choose range and damage from the selected slash type.
 	player_center := rl.Vector2{
 		game.player.position.x + f32(PLAYER_WIDTH) / 2,
 		game.player.position.y + f32(PLAYER_HEIGHT) / 2,
@@ -100,6 +104,7 @@ damage_enemies_with_sword :: proc(game: ^Game) {
 		damage = game.balance.sword_group_damage
 		range = game.balance.sword_group_range
 	}
+	// Check each living enemy against both slash range and aim direction.
 	for enemy_index := len(game.enemies) - 1; enemy_index >= 0; enemy_index -= 1 {
 		enemy := &game.enemies[enemy_index]
 		if enemy.state == .DEAD {
@@ -118,7 +123,7 @@ damage_enemies_with_sword :: proc(game: ^Game) {
 		if distance <= range && distance > 0 {
 			dot := (to_enemy.x * aim_direction.x + to_enemy.y * aim_direction.y) / distance
 			if dot >= SWORD_SLASH_HALF_ANGLE_COS {
-				damage_enemy(enemy, damage, aim_direction.x)
+				damage_enemy(game, enemy, damage, aim_direction.x)
 				trigger_screen_shake(game, 3)
 			}
 		}
@@ -145,7 +150,7 @@ damage_enemies_with_sword :: proc(game: ^Game) {
 		if distance <= range && distance > 0 {
 			dot := (to_boss.x * aim_direction.x + to_boss.y * aim_direction.y) / distance
 			if dot >= SWORD_SLASH_HALF_ANGLE_COS {
-				damage_boss(&game.boss, FIRE_DEMON_SWORD_DAMAGE, aim_direction.x)
+				damage_boss(game, &game.boss, FIRE_DEMON_SWORD_DAMAGE, aim_direction.x)
 				trigger_screen_shake(game, 3)
 			}
 		}
@@ -154,6 +159,7 @@ damage_enemies_with_sword :: proc(game: ^Game) {
 
 // Advance the swing and trigger its visual effect and damage on time.
 update_sword_attack :: proc(game: ^Game, delta_time: f32) {
+	// Expire the visual slash separately from the player's swing animation.
 	if game.slash_effect_active {
 		game.slash_effect_elapsed += delta_time
 		effect_duration := SLASH_EFFECT_DURATION
@@ -182,6 +188,7 @@ update_sword_attack :: proc(game: ^Game, delta_time: f32) {
 	if game.slash_type == .GROUP {
 		attack_frame = int(game.sword_attack_elapsed * SWORD_GROUP_FPS)
 	}
+	// Apply damage once when the swing reaches its authored impact frame.
 	if !game.slash_effect_triggered &&
 	   attack_frame >= sword_slash_frame(game.slash_type, game.swing_direction) {
 		game.slash_effect_triggered = true
@@ -205,6 +212,7 @@ update_sword_attack :: proc(game: ^Game, delta_time: f32) {
 
 // Translate mouse clicks and holds into the three sword attack types.
 handle_sword_input :: proc(game: ^Game, aim_direction: rl.Vector2, aim_angle: f32, delta_time: f32) {
+	// Ignore mouse attack input when the shotgun is selected.
 	if game.weapon_mode != .SWORD {
 		game.left_click_pending = false
 		game.group_slash_held = false

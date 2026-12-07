@@ -18,6 +18,6 @@ SHO-GUN is a 2D action platformer where the shotgun's recoil is also a movement 
 
 ## What did not go well
 
-- Halfway through, I became reluctant to make changes and started losing track of how parts of the game interacted. One example was boss damage. A hit could involve weapon collision, boss health, hurt or death animations, and the health bar. I did not always understand all those connections, so I had to spend time tracing them again.
+- Halfway through, I became reluctant to make changes and started losing track of how parts of the game interacted. For example boss and enemies. A hit could involve weapon collision, boss health, hurt or death animations. I did not always understand all those connections, so I had to spend time tracing them again.
 - I did not plan the architecture or document the systems well at the start. I mostly followed ideas as they came up. That made the code harder to understand as the project grew, and I had to organize parts of it later.
 - I spent more time on rendering than I intended, including designing levels in LDtk, finding assets, and making them work in the game. Tuning enemy, projectile, and player values was also tedious. As a result, I did not get to ideas I wanted to implement, such as dialogue and more level changes.

@@ -22,6 +22,7 @@ LEVEL_BACKGROUND_3_INDEX :: 2
 LEVEL_BACKGROUND_4A_INDEX :: 3
 LEVEL_BACKGROUND_4B_INDEX :: 4
 
+// Read one named property from a JSON object.
 ldtk_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	object, ok := value.(json.Object)
 	if !ok {
@@ -31,6 +32,7 @@ ldtk_get :: proc(value: json.Value, key: string) -> (json.Value, bool) {
 	return field, found
 }
 
+// Convert a JSON number into an integer when its type is supported.
 ldtk_int :: proc(value: json.Value) -> (int, bool) {
 	#partial switch number in value {
 	case json.Integer:
@@ -41,6 +43,7 @@ ldtk_int :: proc(value: json.Value) -> (int, bool) {
 	return 0, false
 }
 
+// Convert either an integer or decimal JSON number into a float.
 ldtk_float :: proc(value: json.Value) -> (f32, bool) {
 	#partial switch number in value {
 	case json.Integer:
@@ -51,6 +54,7 @@ ldtk_float :: proc(value: json.Value) -> (f32, bool) {
 	return 0, false
 }
 
+// Read a named integer field, returning false if it is missing or not numeric.
 ldtk_int_field :: proc(value: json.Value, key: string) -> (int, bool) {
 	field, found := ldtk_get(value, key)
 	if !found {
@@ -59,6 +63,7 @@ ldtk_int_field :: proc(value: json.Value, key: string) -> (int, bool) {
 	return ldtk_int(field)
 }
 
+// Read an [x, y] pair from an LDtk property.
 ldtk_float_pair_field :: proc(value: json.Value, key: string) -> (f32, f32, bool) {
 	field, found := ldtk_get(value, key)
 	if !found {
@@ -139,6 +144,7 @@ ldtk_string_field :: proc(value: json.Value, key: string) -> (string, bool) {
 	return string(text), ok
 }
 
+// Read an integer coordinate pair such as an entity position or tile location.
 ldtk_pair_field :: proc(value: json.Value, key: string) -> (int, int, bool) {
 	field, found := ldtk_get(value, key)
 	if !found {
@@ -264,6 +270,7 @@ ldtk_load_tile_layer :: proc(
 	layer_value: json.Value,
 	offset_x, offset_y: int,
 ) -> bool {
+	// Copy each tile's world position, atlas position, and flip flags into runtime data.
 	tiles_value, found := ldtk_get(layer_value, "gridTiles")
 	if !found {
 		return ldtk_load_error("tile layer has no gridTiles")
@@ -333,6 +340,7 @@ load_ldtk_level :: proc(
 	level_index: int,
 	spawn_destination: int,
 ) -> bool {
+	// Parse into temporary JSON data and release it after building the runtime level.
 	data, read_error := os.read_entire_file(path, context.allocator)
 	if read_error != nil {
 		fmt.eprintln("Could not read LDtk level:", path, read_error)
@@ -361,6 +369,7 @@ load_ldtk_level :: proc(
 	if !width_ok || !height_ok {
 		return ldtk_load_error("level is missing its pixel dimensions")
 	}
+	// Choose a spawn type based on how the player is entering this level.
 	spawn_name := "PlayerSpawn"
 	if spawn_destination == STARTING_ZONE_SPAWN_DESTINATION {
 		spawn_name = "Starting_Zone"
@@ -403,6 +412,7 @@ load_ldtk_level :: proc(
 		return ldtk_load_error("Wall IntGrid needs distinct 'wall', 'platform', and 'spikes' values")
 	}
 
+	// Replace old level data before collecting tiles, collisions, and entities.
 	game.level_size = rl.Vector2{f32(level_width), f32(level_height)}
 	game.level_background = background
 	game.level_index = level_index
@@ -426,6 +436,7 @@ load_ldtk_level :: proc(
 	game.boss_location_found = false
 	game.boss_spawn = {}
 	game.boss_spawn_found = false
+	// Build each level layer according to its LDtk layer name.
 	for layer_value in layers {
 		layer_name, name_ok := ldtk_string_field(layer_value, "__identifier")
 		if !name_ok {
@@ -452,6 +463,7 @@ load_ldtk_level :: proc(
 			}
 
 		case "Wall":
+			// Turn each row of IntGrid cells into merged collision rectangles.
 			grid_size, grid_ok := ldtk_int_field(layer_value, "__gridSize")
 			grid_width, width_ok := ldtk_int_field(layer_value, "__cWid")
 			grid_height, height_ok := ldtk_int_field(layer_value, "__cHei")
@@ -509,6 +521,7 @@ load_ldtk_level :: proc(
 			}
 
 		case "Entities":
+			// Store entity positions and bounds for gameplay to use after loading.
 			entities_value, found := ldtk_get(layer_value, "entityInstances")
 			if !found {
 				return ldtk_load_error("Entities layer has no entityInstances")
@@ -524,6 +537,7 @@ load_ldtk_level :: proc(
 					return ldtk_load_error("an entity is missing its identifier or position")
 				}
 				position := rl.Vector2{f32(x + offset_x), f32(y + offset_y)}
+				// Each LDtk entity identifier maps to one runtime spawn or trigger.
 				switch entity_name {
 				case "Enemy1":
 					append(&game.enemy_spawn_points, rl.Vector2{position.x, position.y - ENEMY_HEIGHT})
@@ -715,6 +729,7 @@ try_collect_ammo :: proc(game: ^Game) -> bool {
 }
 
 try_begin_boss_entrance_transition :: proc(game: ^Game) -> bool {
+	// The entrance is locked until the player has collected the key.
 	if !game.has_key || !game.boss_entrance_available ||
 	   game.boss_transition_phase != .NONE {
 		return false
@@ -740,6 +755,7 @@ try_begin_boss_entrance_transition :: proc(game: ^Game) -> bool {
 }
 
 try_starting_teleport :: proc(game: ^Game) -> bool {
+	// Start the fade only when the player overlaps the teleport and no fade is active.
 	if !game.starting_teleport_available || game.starting_teleport_phase != .NONE {
 		return false
 	}
@@ -764,6 +780,7 @@ try_starting_teleport :: proc(game: ^Game) -> bool {
 }
 
 complete_starting_teleport :: proc(game: ^Game, path: string) -> bool {
+	// Preserve health while replacing the current level with the Starting Zone.
 	health := game.player.health
 	if !load_ldtk_level(
 		game,
@@ -800,6 +817,7 @@ advance_starting_teleport :: proc(game: ^Game, path: string, delta_time: f32) {
 }
 
 complete_boss_entrance_transition :: proc(game: ^Game, path: string) -> bool {
+	// Preserve health when moving into the boss arena and clear the used key.
 	health := game.player.health
 	if !load_ldtk_level(game, path, BOSS_DESTINATION_LEVEL, BOSS_LOCATION_SPAWN_DESTINATION) {
 		return false
@@ -851,6 +869,7 @@ try_level_portal_transition :: proc(game: ^Game, path: string) -> bool {
 		f32(PLAYER_WIDTH),
 		f32(PLAYER_HEIGHT),
 	}
+	// Load the first portal touched and use the old level as the return destination.
 	for portal in game.portals {
 		portal_rect := rl.Rectangle{
 			portal.position.x,
@@ -876,6 +895,7 @@ try_level_portal_transition :: proc(game: ^Game, path: string) -> bool {
 
 // Find patrol limits from the collision platform directly beneath an enemy.
 enemy_patrol_bounds :: proc(game: Game, enemy_position: rl.Vector2) -> (f32, f32) {
+	// Use the platform under the spawn when possible; otherwise use the full level width.
 	enemy_bottom := enemy_position.y + ENEMY_HEIGHT
 	for platform in game.platforms {
 		overlaps_x := enemy_position.x + ENEMY_WIDTH > platform.position.x &&

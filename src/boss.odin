@@ -3,6 +3,7 @@ package sho_gun
 import math "core:math"
 import rl "vendor:raylib"
 
+// various constants for the Fire Demon boss, based on the Ember With_FX animation guide.
 FIRE_DEMON_HEALTH :: 100.0
 FIRE_DEMON_SWORD_DAMAGE :: 1.0
 FIRE_DEMON_SHOTGUN_DAMAGE :: 1.0
@@ -60,6 +61,7 @@ FIRE_DEMON_ATTACK_COMBO_TIME :: 1.190
 FIRE_DEMON_ATTACK2_CANCEL_START :: 0.760
 FIRE_DEMON_ATTACK2_CANCEL_END :: 1.120
 
+// Select the authored frame-time table for the requested animation.
 boss_frame_times :: proc(animation: Boss_Animation) -> []f32 {
 	switch animation {
 	case .IDLE:
@@ -86,6 +88,7 @@ boss_frame_times :: proc(animation: Boss_Animation) -> []f32 {
 	return FIRE_DEMON_IDLE_TIMES[:]
 }
 
+// Sum the animation's frame times to get the full one-shot or loop length.
 boss_animation_duration :: proc(animation: Boss_Animation) -> f32 {
 	duration := f32(0)
 	for frame_time in boss_frame_times(animation) {
@@ -126,6 +129,7 @@ boss_frame_start :: proc(animation: Boss_Animation, frame: int) -> f32 {
 // Convert a guide hitbox from cell coordinates to world coordinates.
 boss_hitbox :: proc(animation: Boss_Animation, frame: int, facing_left: bool, feet: rl.Vector2) -> rl.Rectangle {
 	cell_box: rl.Rectangle
+	// Each attack only has a hitbox during its authored active frames.
 	if animation == .ATTACK {
 		switch frame {
 		case 6:
@@ -145,6 +149,7 @@ boss_hitbox :: proc(animation: Boss_Animation, frame: int, facing_left: bool, fe
 			cell_box = rl.Rectangle{84, 19, 55, 82}
 		}
 	}
+	// An empty box means this animation frame cannot hit the player.
 	if cell_box.width == 0 {
 		return {}
 	}
@@ -174,6 +179,7 @@ boss_hurtbox :: proc(boss: Boss) -> rl.Rectangle {
 	}
 }
 
+// Reset per-attack flags whenever a new attack animation starts.
 boss_start_animation :: proc(boss: ^Boss, animation: Boss_Animation) {
 	boss.animation = animation
 	boss.animation_elapsed = 0
@@ -184,10 +190,11 @@ boss_start_animation :: proc(boss: ^Boss, animation: Boss_Animation) {
 }
 
 // Apply damage, hit feedback, knockback, and the matching hurt or death animation.
-damage_boss :: proc(boss: ^Boss, damage, attack_direction_x: f32) {
+damage_boss :: proc(game: ^Game, boss: ^Boss, damage, attack_direction_x: f32) {
 	if !boss.active || boss.health <= 0 || damage <= 0 {
 		return
 	}
+	rl.PlaySound(game.enemy_hit_sound)
 	boss.health = max(0, boss.health - damage)
 	boss.hit_flash_timer = FIRE_DEMON_HIT_FLASH_DURATION
 	if math.abs(attack_direction_x) > 0.01 {
@@ -236,6 +243,7 @@ boss_apply_attack_hit :: proc(game: ^Game, boss: ^Boss, frame: int) {
 
 // Check each active hitbox frame so a long frame cannot skip the impact.
 boss_resolve_attack_hits :: proc(game: ^Game, boss: ^Boss, previous_time, current_time: f32) {
+	// Attack and Attack2 have different active frames and impact moments.
 	first_frame, last_frame := 3, 5
 	impact_frame := 4
 	if boss.animation == .ATTACK {
@@ -268,6 +276,7 @@ boss_apply_attack_lunge :: proc(game: ^Game, boss: ^Boss, previous_time, current
 	}
 	times := boss_frame_times(boss.animation)
 	direction := f32(1)
+	// Face the lunge toward the player.
 	if boss.facing_left {
 		direction = -1
 	}
@@ -362,6 +371,7 @@ boss_move :: proc(game: ^Game, boss: ^Boss, distance_x, speed, delta_time: f32) 
 
 // Apply knockback and gravity, then resolve landings against walls and platforms.
 boss_update_physics :: proc(game: ^Game, boss: ^Boss, delta_time: f32) {
+	// Skip physics until a real level has supplied usable world bounds.
 	if game.level_size.x <= 0 || game.level_size.y <= 0 {
 		return
 	}
@@ -380,6 +390,7 @@ boss_update_physics :: proc(game: ^Game, boss: ^Boss, delta_time: f32) {
 	boss.position.y += boss.velocity_y * delta_time
 	boss.grounded = false
 
+	// Walls block the boss from both above and below.
 	for wall in game.walls {
 		overlaps_x :=
 			boss.position.x + FIRE_DEMON_BODY_WIDTH / 2 > wall.position.x &&
@@ -400,6 +411,7 @@ boss_update_physics :: proc(game: ^Game, boss: ^Boss, delta_time: f32) {
 		}
 	}
 
+	// Platforms only catch the boss when it is falling onto their top.
 	for platform in game.platforms {
 		overlaps_x :=
 			boss.position.x + FIRE_DEMON_BODY_WIDTH / 2 > platform.position.x &&
@@ -436,6 +448,7 @@ boss_finish_animation :: proc(boss: ^Boss) {
 // Run the Ember form's taunt, chase, attack combo, hurt, and death states.
 update_boss :: proc(game: ^Game, delta_time: f32) {
 	boss := &game.boss
+	// An absent boss needs no simulation.
 	if !boss.active {
 		return
 	}
@@ -443,6 +456,7 @@ update_boss :: proc(game: ^Game, delta_time: f32) {
 	boss.attack_cooldown = max(0, boss.attack_cooldown - delta_time)
 	boss_update_physics(game, boss, delta_time)
 
+	// Keep the death animation running after the boss can no longer fight.
 	if boss.health <= 0 {
 		boss.animation_elapsed = min(
 			boss.animation_elapsed + delta_time,
@@ -451,6 +465,7 @@ update_boss :: proc(game: ^Game, delta_time: f32) {
 		return
 	}
 
+	// These animations temporarily take control away from normal AI decisions.
 	if boss.animation == .TAUNT || boss.animation == .HURT ||
 	   boss.animation == .IDLE_TO_RUN || boss.animation == .RUN_TO_IDLE {
 		boss.animation_elapsed += delta_time
@@ -460,6 +475,7 @@ update_boss :: proc(game: ^Game, delta_time: f32) {
 		return
 	}
 
+	// Advance attacks by elapsed time so hit frames and combo windows stay aligned.
 	if boss.animation == .ATTACK || boss.animation == .ATTACK2 {
 		previous_time := boss.animation_elapsed
 		current_time := min(
@@ -486,6 +502,7 @@ update_boss :: proc(game: ^Game, delta_time: f32) {
 			   previous_time < FIRE_DEMON_ATTACK_CANCEL_END &&
 			   current_time >= FIRE_DEMON_ATTACK_COMBO_TIME &&
 			   boss_player_in_range(boss^, game.player) {
+				// Outside an attack, choose whether to approach, run, or start a combo.
 				player_center_x := game.player.position.x + f32(PLAYER_WIDTH) / 2
 				boss.facing_left = player_center_x < boss.position.x
 				boss_start_animation(boss, .ATTACK2)

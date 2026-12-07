@@ -37,13 +37,16 @@ player_health_icon_frame :: proc(health: int) -> int {
 
 // Apply health loss and the shared flash, knockback, and UI feedback.
 damage_player :: proc(game: ^Game, damage: int, source_position: rl.Vector2) {
+	// Debug mode, invalid damage, and an already defeated player block damage.
 	if game.debug_mode || damage <= 0 || game.player.health <= 0 {
 		return
 	}
+	rl.PlaySound(game.player_hit_sound)
 	game.player.health = max(0, game.player.health - damage)
 	game.player.hit_flash_timer = PLAYER_HIT_FLASH_DURATION
 	player_center_x := game.player.position.x + f32(PLAYER_WIDTH) / 2
 	knockback_direction := f32(1)
+	// Push the player away from the hit source; facing breaks a perfectly centered tie.
 	if player_center_x > source_position.x {
 		knockback_direction = 1
 	} else if player_center_x < source_position.x {
@@ -62,6 +65,7 @@ damage_player :: proc(game: ^Game, damage: int, source_position: rl.Vector2) {
 
 // Damage the player once per invulnerability window while touching spikes.
 damage_player_on_spikes :: proc(game: ^Game) {
+	// Spikes share the player's debug protection and invulnerability cooldown.
 	if game.debug_mode || game.player.damage_cooldown > 0 {
 		return
 	}
@@ -101,6 +105,7 @@ start_player_drop_through_platform :: proc(game: ^Game) -> bool {
 	}
 
 	player_bottom := game.player.position.y + f32(PLAYER_HEIGHT)
+	// Only drop through a platform that the player's feet currently touch.
 	for platform in game.platforms {
 		overlaps_horizontally :=
 			game.player.position.x + f32(PLAYER_WIDTH) > platform.position.x &&
@@ -122,6 +127,7 @@ player_ignores_platform :: proc(player: Player, platform: Platform) -> bool {
 }
 
 update_player_platform_drop :: proc(player: ^Player) {
+	// Stop ignoring the platform once the player has passed below it.
 	if player.dropping_through_platform &&
 	   player.position.y > player.drop_through_platform_y {
 		player.dropping_through_platform = false
@@ -178,6 +184,7 @@ resolve_player_boss_horizontal_collision :: proc(game: ^Game, horizontal_delta: 
 
 // Apply player input, recoil, gravity, platform landing, and screen limits.
 update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_right: bool) {
+	// Combine keyboard motion with the shotgun recoil's horizontal velocity.
 	horizontal_delta := f32(0)
 	if move_left {
 		horizontal_delta -= game.player.speed * delta_time
@@ -213,6 +220,7 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 	resolve_player_gollux_horizontal_collisions(game, horizontal_delta)
 	resolve_player_boss_horizontal_collision(game, horizontal_delta)
 
+	// Down starts a platform drop; jump is only accepted while grounded.
 	if rl.IsKeyPressed(.S) || rl.IsKeyPressed(.DOWN) {
 		start_player_drop_through_platform(game)
 	}
@@ -252,6 +260,7 @@ update_player_movement :: proc(game: ^Game, delta_time: f32, move_left, move_rig
 		}
 	}
 
+	// Gollux can be stood on, so resolve its vertical collision separately.
 	for enemy in game.enemies {
 		if !enemy.is_gollux || enemy.state == .DEAD {
 			continue

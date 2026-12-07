@@ -4,6 +4,11 @@ import rl "vendor:raylib"
 
 MUSIC_VOLUME_STEP :: 0.05
 
+// Play the shared sound used by menu navigation and selection.
+play_menu_sound :: proc(game: ^Game) {
+	rl.PlaySound(game.menu_sound)
+}
+
 // Keep the menu's 0-to-1 volume value inside the range expected by raylib.
 clamp_music_volume :: proc(volume: f32) -> f32 {
 	return clamp(volume, 0, 1)
@@ -19,6 +24,7 @@ set_music_volume :: proc(game: ^Game, volume: f32) {
 
 // Choose a track from the current level; menus, death, and invalid levels stay silent.
 background_music_for_game :: proc(game: Game) -> Background_Music_Track {
+	// Only gameplay screens play music, and death takes priority over the level track.
 	if game.state != .PLAYING && game.state != .PAUSED {
 		return .NONE
 	}
@@ -39,6 +45,7 @@ background_music_for_game :: proc(game: Game) -> Background_Music_Track {
 
 // Stop the old track before starting the new one.
 set_background_music_track :: proc(game: ^Game, track: Background_Music_Track) {
+	// Do nothing if this is already the active song.
 	if game.background_music_track == track {
 		return
 	}
@@ -68,6 +75,7 @@ set_background_music_track :: proc(game: ^Game, track: Background_Music_Track) {
 // Keep the active stream fed, and pause or resume it with the game state.
 update_background_music :: proc(game: ^Game) {
 	set_background_music_track(game, background_music_for_game(game^))
+	// Paused music should keep its position and resume from where it stopped.
 	if game.state == .PAUSED {
 		if !game.background_music_paused {
 			switch game.background_music_track {
