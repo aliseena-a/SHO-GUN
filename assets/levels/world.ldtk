@@ -15522,22 +15522,6 @@
 							"__worldY": 128
 						},
 						{
-							"__identifier": "Enemy2",
-							"__grid": [15,63],
-							"__pivot": [0.5,1],
-							"__tags": [],
-							"__tile": null,
-							"__smartColor": "#FF0000",
-							"iid": "a08cdc70-e4f0-11f1-a59e-0f36b69342b4",
-							"width": 16,
-							"height": 16,
-							"defUid": 15,
-							"px": [248,1024],
-							"fieldInstances": [],
-							"__worldX": -616,
-							"__worldY": 240
-						},
-						{
 							"__identifier": "Enemy3",
 							"__grid": [25,10],
 							"__pivot": [0.5,1],
@@ -15650,22 +15634,6 @@
 							"__worldY": -48
 						},
 						{
-							"__identifier": "Enemy2",
-							"__grid": [7,33],
-							"__pivot": [0.5,1],
-							"__tags": [],
-							"__tile": null,
-							"__smartColor": "#FF0000",
-							"iid": "a9635280-e4f0-11f1-bdd4-3fd9e52c4c02",
-							"width": 16,
-							"height": 16,
-							"defUid": 15,
-							"px": [120,544],
-							"fieldInstances": [],
-							"__worldX": -744,
-							"__worldY": -240
-						},
-						{
 							"__identifier": "Enemy1",
 							"__grid": [12,46],
 							"__pivot": [0,0],
@@ -15682,20 +15650,36 @@
 							"__worldY": -48
 						},
 						{
-							"__identifier": "Enemy1",
-							"__grid": [44,49],
-							"__pivot": [0,0],
+							"__identifier": "Enemy2",
+							"__grid": [6,63],
+							"__pivot": [0.5,1],
 							"__tags": [],
 							"__tile": null,
 							"__smartColor": "#FF0000",
-							"iid": "b6330be0-e4f0-11f1-bdd4-5b845140b5b2",
+							"iid": "846ef640-e4f0-11f1-94f2-154aff349431",
 							"width": 16,
 							"height": 16,
-							"defUid": 33,
-							"px": [704,784],
+							"defUid": 15,
+							"px": [104,1024],
 							"fieldInstances": [],
-							"__worldX": -160,
-							"__worldY": 0
+							"__worldX": -760,
+							"__worldY": 240
+						},
+						{
+							"__identifier": "Enemy2",
+							"__grid": [43,36],
+							"__pivot": [0.5,1],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#FF0000",
+							"iid": "95741bf0-e4f0-11f1-94f2-e7a806fc6fe0",
+							"width": 16,
+							"height": 16,
+							"defUid": 15,
+							"px": [696,592],
+							"fieldInstances": [],
+							"__worldX": -168,
+							"__worldY": -192
 						}
 					]
 				},

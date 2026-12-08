@@ -58,10 +58,10 @@ All third-party assets, and tools used in this project that were not created by 
 
 - I used Copilot to help understand and implement the shotgun's firing, recoil, and ammo behavior. I chose how those mechanics should work in the game and refined them as the project changed.
 - Copilot helped draft Odin tests and explain compiler or syntax errors. The tests and builds were used to check changes, and failures sometimes showed that an assumption or an older test expectation needed to be revisited.
-- I provided the boss sprite guide and used Copilot's help to connect its frame timings and hitboxes to the game. I also directed changes to enemy behavior, such as how Knights, Sorcerers, and the boss should react to the player.
-- I used Copilot to work through LDtk loading, sprite animation, and collision issues, including the differences between walls, one-way platforms, spikes, and projectile hitboxes. I still made the level layouts and decided what I wanted those systems to do.
-- Copilot also helped with debugging and follow-up features such as the boss health bar, menus, music, and death and victory screens. I described the intended behavior, then asked for adjustments when the result did not match what I wanted.
+- Used Copilot's help to connect its frame timings and hitboxes to the game.
+- I used Copilot to assist with LDtk loading, sprite animation, and collision issues, including the differences between walls, one-way platforms, spikes, and projectile hitboxes. I still made the level layouts and decided what I wanted those systems to do.
+- Copilot also helped with debugging and follow-up features
 
-
+Later in the project, especially after checkpoint 5, I relied heavily on AI. At first, I mostly used Copilot to help me understand the code. Over time, I started accepting more suggestions without always taking enough time to understand how the systems connected. For example, a boss hit could involve weapon collision,   animations, etc. When something went wrong, I sometimes had to trace those connections again, and I felt less confident making changes on my own. That experience showed me I need to review and understand AI-assisted changes and not just get them working.
 
 ---
